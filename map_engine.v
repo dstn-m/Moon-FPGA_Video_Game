@@ -29,9 +29,9 @@
 
 module map_engine #(parameter GND_LVL = 351)
     (
-    input clk_i, rst_i, clk_slo, char_body,
-    input disp_active, fwd, rvs,
-    input [10:0] pix_x, pix_y, 
+    input clk_i, rst_i, char_body,
+    input disp_active_i, fwd_i, rvs_i,
+    input [10:0] px_i, py_i, 
     output map_disp_active, scrn_refresh,
 	output [8:0] ht_upper, ht_lower,
     output [11:0] color_o
@@ -303,12 +303,12 @@ always @ (posedge clk_i) begin
     end
     else begin
         map_x_offset_prev <= map_x_offset;
-        if (fwd && fwd_en) begin     
+        if (fwd_i && fwd_en) begin     
             if (scrn_refresh) begin    
                 map_x_offset <= map_x_offset + 2;//1;     
             end
         end 
-        else if (rvs && rvs_en) begin
+        else if (rvs_i && rvs_en) begin
             if (scrn_refresh) begin         
                 map_x_offset <= map_x_offset - 2;//1;     
             end        
@@ -324,16 +324,16 @@ always @ (posedge clk_i) begin
         wall_collision_rvs <= 0;         
     end
     else begin
-        if(char_body && wall_tile && fwd) begin
+        if(char_body && wall_tile && fwd_i) begin
             wall_collision_fwd <= 1;
         end
-        if(wall_collision_fwd && rvs) begin
+        if(wall_collision_fwd && rvs_i) begin
             wall_collision_fwd <= 0;
         end    
-        if(char_body && wall_tile && rvs) begin
+        if(char_body && wall_tile && rvs_i) begin
             wall_collision_rvs <= 1;
         end    
-        if(wall_collision_rvs && fwd) begin
+        if(wall_collision_rvs && fwd_i) begin
             wall_collision_rvs <= 0;
         end    
     end
@@ -341,8 +341,8 @@ end
            
 
 //------------------------------------------------ 
-assign map_disp_active = (disp_active && (pix_y > (GND_LVL - OFFSET_L2 - OFFSET_L1))) ? 1 : 0; 
-assign gnd_active = (disp_active && (pix_y > ht_upper)) ? 1 : 0;
+assign map_disp_active = (disp_active_i && (py_i > (GND_LVL - OFFSET_L2 - OFFSET_L1))) ? 1 : 0; 
+assign gnd_active = (disp_active_i && (py_i > ht_upper)) ? 1 : 0;
 
 // decode map column byte 
     // map platform heights 
@@ -350,31 +350,31 @@ assign ht_upper = (map_ram_data[map_col_curr][6:5] == 0) ? GND_LVL + OFFSET_L2 :
                   (map_ram_data[map_col_curr][6:5] == 1) ? GND_LVL + OFFSET_L1 :
                   (map_ram_data[map_col_curr][6:5] == 3) ? GND_LVL - OFFSET_L1 : 
                    GND_LVL;
-assign gnd_upper = (pix_y > ht_upper) && (pix_y <= (ht_upper + TILE_XY));                   
+assign gnd_upper = (py_i > ht_upper) && (py_i <= (ht_upper + TILE_XY));                   
                    
 assign ht_lower = (map_ram_data[map_col_curr][4:3] == 0) ? GND_LVL + OFFSET_L2 :
                   (map_ram_data[map_col_curr][4:3] == 1) ? GND_LVL + OFFSET_L1 :
                   (map_ram_data[map_col_curr][4:3] == 3) ? GND_LVL - OFFSET_L1 :
                    GND_LVL;
-assign gnd_lower = (pix_y > ht_lower) && (pix_y <= (ht_lower + TILE_XY));                   
+assign gnd_lower = (py_i > ht_lower) && (py_i <= (ht_lower + TILE_XY));                   
                    
 assign map_object = map_ram_data[map_col_curr][2:0];                // current object
 
 // assign column regions 
 assign edge_left    = (map_col_x_cnt < TILE_XY) && 
-                      (pix_y <= ht_lower)  &&
-                      (pix_y > ht_upper);
-                     //(pix_y <= ht_lower);
+                      (py_i <= ht_lower)  &&
+                      (py_i > ht_upper);
+                     //(py_i <= ht_lower);
 assign edge_right   = (map_col_x_cnt > (COL_WIDTH - TILE_XY)) && 
                       (map_col_x_cnt <= (COL_WIDTH - 1))      && 
-                      (pix_y <= ht_lower)  &&
-                      (pix_y > ht_upper);
-                      //(pix_y <= ht_lower);
+                      (py_i <= ht_lower)  &&
+                      (py_i > ht_upper);
+                      //(py_i <= ht_lower);
 assign corner_left  = gnd_upper && edge_left;
 assign corner_right = gnd_upper && edge_right;
 assign dbl_lvl      = map_ram_data[map_col_curr][7];
 assign empty        = (map_object == CUBE_PF) && 
-                      ((gnd_upper == 0) && (pix_y <= ht_lower));    // flag for empty space below floating platforms 
+                      ((gnd_upper == 0) && (py_i <= ht_lower));    // flag for empty space below floating platforms 
 
 assign wall_tile = (edge_left  && ((map_object == L_EDGE) || (map_object == HILL))) ||     // left edge (rotate gnd tile left)
                    (edge_right && ((map_object == R_EDGE) || (map_object == HILL)));       // right edge (rotate gnd tile right)
@@ -385,10 +385,10 @@ assign rvs_en = (((scroll_cnt == 0) && (map_x_offset == 0)) || wall_collision_rv
 
 assign mem_addr_shift_r = ((map_x_offset_prev == COL_WIDTH-2) && (map_x_offset == 0));//((map_x_offset_prev == COL_WIDTH-1) && (map_x_offset == 0)); 
 assign mem_addr_shift_l = ((map_x_offset_prev == 0) && (map_x_offset == COL_WIDTH-2));//((map_x_offset_prev == 0) && (map_x_offset == COL_WIDTH-1));    
-assign row_x_end = (pix_x == MAX_X_CNT) ? 1 : 0;
+assign row_x_end = (px_i == MAX_X_CNT) ? 1 : 0;
 //assign map_end = (map_mem_addr <= LEVEL_MAX) ? 1 : 0;
 
-assign scrn_refresh = (pix_x == MAX_X_CNT) && (pix_y == MAX_Y_CNT);
+assign scrn_refresh = (px_i == MAX_X_CNT) && (py_i == MAX_Y_CNT);
 
 // assign map tile and orientation based on map object
 assign tile_y_offset = ((corner_left  && ((map_object == L_EDGE) || (map_object == HILL))) ||
@@ -406,7 +406,7 @@ assign tile_row = tile_y_cnt;
 
 assign bg_tile_col = map_col_x_cnt[4:0];
 assign bg_tile_row = bg_tile_y_cnt + bg_y_offset;
-assign bg_y_offset = (map_disp_active && (pix_y < ((GND_LVL - OFFSET_L2 - OFFSET_L1) + TILE_XY))) ? 32 : 0;
+assign bg_y_offset = (map_disp_active && (py_i < ((GND_LVL - OFFSET_L2 - OFFSET_L1) + TILE_XY))) ? 32 : 0;
 
 assign tile_addr_w    = corner_left               ? {(tile_y_offset + tile_row),  tile_col} :               // corner tile   
                         corner_right              ? {(tile_y_offset + tile_row), ~tile_col} :               // mirror the tile 
