@@ -1,13 +1,15 @@
 set_property PACKAGE_PIN W5 [get_ports clk_i]
 set_property IOSTANDARD LVCMOS33 [get_ports clk_i]
-set_property PACKAGE_PIN U18 [get_ports rst_i]
+set_property PACKAGE_PIN U17 [get_ports rst_i]
 set_property IOSTANDARD LVCMOS33 [get_ports rst_i]
-set_property PACKAGE_PIN T17 [get_ports btnr_i] 
-set_property IOSTANDARD LVCMOS33 [get_ports btnr_i]
-set_property PACKAGE_PIN W19 [get_ports btnl_i] 
-set_property IOSTANDARD LVCMOS33 [get_ports btnl_i]
-set_property PACKAGE_PIN T18 [get_ports btnt_i] 
-set_property IOSTANDARD LVCMOS33 [get_ports btnt_i]
+set_property PACKAGE_PIN T17 [get_ports BTNR_i] 
+set_property IOSTANDARD LVCMOS33 [get_ports BTNR_i]
+set_property PACKAGE_PIN W19 [get_ports BTNL_i] 
+set_property IOSTANDARD LVCMOS33 [get_ports BTNL_i]
+set_property PACKAGE_PIN T18 [get_ports BTNU_i] 
+set_property IOSTANDARD LVCMOS33 [get_ports BTNU_i]
+set_property PACKAGE_PIN U18 [get_ports BTNC_i] 
+set_property IOSTANDARD LVCMOS33 [get_ports BTNC_i]
 ##VGA 
     set_property PACKAGE_PIN G19 [get_ports {red_o[0]}]				
 set_property IOSTANDARD LVCMOS33 [get_ports {red_o[0]}]
@@ -37,3 +39,14 @@ set_property IOSTANDARD LVCMOS33 [get_ports {grn_o[3]}]
 set_property IOSTANDARD LVCMOS33 [get_ports hsync_o]
     set_property PACKAGE_PIN R19 [get_ports vsync_o]						
 set_property IOSTANDARD LVCMOS33 [get_ports vsync_o]
+
+# AUDIO
+##Sch name = JA1
+set_property PACKAGE_PIN J1 [get_ports {audioPWM_o}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_o}]
+##Sch name = JA2
+#set_property PACKAGE_PIN L2 [get_ports {audioPWM_n_o}]					
+#	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_n_o}]
+##Sch name = JA3
+set_property PACKAGE_PIN J2 [get_ports {audioPWM_n_o}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_n_o}]

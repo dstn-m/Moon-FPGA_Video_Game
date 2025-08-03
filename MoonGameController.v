@@ -24,11 +24,13 @@ module MoonGameController(
     input clkMain_i, clk1kHz_i, rst_i, 
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
-    input disp_active_i,
+    input screenRefresh_i, disp_active_i,
     output [11:0] color_o
     );
-    
+   
 //-- GAME STATES --//
+localparam MG_STATEBITS    = 3;
+
 localparam MG_INIT          = 3'b000,
            MG_SPLASH_SCRN   = 3'b001, 
            MG_PLAY_LEVEL    = 3'b010,
@@ -43,34 +45,33 @@ localparam INIT_HEALTH = 2'b11;
 // REGISTERS
 //----------
 // state registers
-reg [2:0] mgStateCurr_r = MG_INIT,
-          mgStateNext_r;
+reg [MG_STATEBITS-1:0] mgStateCurr_r = MG_INIT,
+                       mgStateNext_r;
 
 // player health
 reg [1:0] playerHealthCurr_r = INIT_HEALTH,
           playerHealthNext_r;
 
 // WIRES
-wire [2:0] mgState_w;
+wire [MG_STATEBITS-1:0] mgState_w;
 wire [1:0] playerHealthCurr_w;
 wire rvs_en_w, fwd_en_w;
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
+
 // graphics engine
-GraphicsController GC (.clk_i(clkMain_i), .rst_i(rst_i), 
+GraphicsController #(.MG_STATEBITS(MG_STATEBITS))
+                    GC (.clk_i(clkMain_i), .rst_i(rst_i), 
                        .px_i(px_i), .py_i(py_i),
                        .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
+                       .screenRefresh_i(screenRefresh_i),
                        .disp_active_i(disp_active_i),
                        .gameState_i(mgState_w), .color_o(color_o));
 
 // L/R controller
 
 // collision controller
-
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////////
 // GAME STATE MACHINE

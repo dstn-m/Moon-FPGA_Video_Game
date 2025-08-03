@@ -11,10 +11,10 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 module vga_top(
-    input clk_i, rst_i, // 25MHz clk, active high reset
+    input clk_i, rst_i, // 100 MHz System clock, active high reset
     output hsync_o, vsync_o, clk_o,
     output disp_active,
-    output [10:0] xcol_o, yrow_o  
+    output [10:0] px_o, py_o  
     );
     
 wire clk_25MHz;
@@ -26,7 +26,7 @@ wire clk_25MHz;
 vga_clk_25MHz CD1(.clk_i(clk_i), .rst_i(rst_i), .clk_o(clk_25MHz));  
 // controller                       
 vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_i),.hsync_o(hsync_o), .vsync_o(vsync_o),
-                    .disp_active(disp_active),.xcol_o(xcol_o), .yrow_o(yrow_o)); 
+                    .disp_active(disp_active),.px_o(px_o), .py_o(py_o)); 
    
 assign clk_o = clk_25MHz;    
 endmodule

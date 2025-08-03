@@ -13,22 +13,26 @@
 
 module vga_clk_25MHz(
     input clk_i, rst_i,
-    output reg clk_o
+    output clk_o
     );
-reg cnt;
+    
+reg clk_r = 0;
+reg cnt = 0;
   
 always @(posedge clk_i)
 begin
     if(rst_i) begin
         cnt <= 0;
-        clk_o <= 1;
+        clk_r <= 1;
     end
     else begin
         cnt <= cnt + 1;        
     end    
     if (cnt) begin
-        clk_o <= ~clk_o;
+        clk_r <= ~clk_r;
     end    
+end  
 
-end     
+assign clk_o = clk_r;
+   
 endmodule
