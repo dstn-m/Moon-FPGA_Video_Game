@@ -277,6 +277,7 @@ always @ (posedge clk_i) begin
     else if (map_disp_active) begin 
         map_col_prev <= map_col_curr; 
         if (map_col_x_cnt == COL_WIDTH - 1) begin     // 64 pixels, increment to next column 
+                                                      // say if(&map_col_x_cnt)//(all bits are 1)
             if(map_col_curr == 10) begin
                 map_col_curr <= 0;
             end   
