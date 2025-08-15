@@ -26,14 +26,14 @@ module char_rom(
     output reg [11:0] color_o
     );
 
-reg[12:0] addr_in;
+//reg[12:0] addr_in;
 
-always @ (posedge clk_i) begin
-    addr_in <= addr;            // latch in current address
-end    
+//always @ (posedge clk_i) begin
+//    addr_in <= addr;            // latch in current address
+//end    
     
 always @*
-    case(addr_in)
+    case(addr)
 		13'd0: color_o = 12'b000011110000;
 		13'd1: color_o = 12'b000011110000;
 		13'd2: color_o = 12'b000011110000;

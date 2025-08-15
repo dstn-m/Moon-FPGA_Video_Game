@@ -1,0 +1,44 @@
+//`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 08/15/2025 06:40:38 AM
+// Design Name: 
+// Module Name: MoonGameMapParams
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+    
+parameter MAX_X_CNT         = 639,  // maximum screen pixel x address   
+parameter MAX_Y_CNT         = 479,  // maximum screen pixel y address
+
+//////////////////////////
+//-- GAME STATES
+parameter MG_STATEBITS      = 3,
+
+parameter MG_INIT           = 3'b000,
+parameter MG_SPLASH_SCRN    = 3'b001, 
+parameter MG_PLAY_LEVEL     = 3'b010,
+parameter MG_BOSS_LEVEL     = 3'b011,
+parameter MG_PLAYERWIN      = 3'b100, 
+parameter MG_PLAYERLOST     = 3'b101,  
+parameter MG_GAMEOVER       = 3'b110,
+
+//////////////////////////
+//-- DEFAULT COLORS 
+parameter GRN 		        = 12'h0F0,
+parameter BLACK            = 0,  
+parameter BLUE             = 12'b0000_0000_1111,
+parameter WHITE            = 12'b1111_1111_1111,
+parameter RED              = 12'b1111_0000_0000,
+parameter PURPLE           = 12'b1010_0100_1010

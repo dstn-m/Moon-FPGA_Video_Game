@@ -56,7 +56,9 @@
 `define  N9 35
 `define  SP 36
 
-module MoonGameTextController #(MG_STATEBITS=3)
+module MoonGameTextController #(
+                            `include "MoonGameParams.v"
+                            )
     (
         input clk_i, rst_i, 
         input [10:0] px_i, py_i,
@@ -65,29 +67,17 @@ module MoonGameTextController #(MG_STATEBITS=3)
         output [11:0] color_o
 
     );   
-
-// DEFAULT COLORS //////////////////////////
-localparam GRN 		        = 12'h0F0;
-localparam BLACK            = 0;  
-localparam BLUE             = 12'b0000_0000_1111;
-localparam WHITE            = 12'b1111_1111_1111;
-localparam RED              = 12'b1111_0000_0000;
-localparam PURPLE           = 12'b1010_0100_1010;
+    
 ////////////////////////////////////////////
 localparam GAP              = 2;
 localparam C_H              = 7;
 localparam C_W              = 5;
-
-localparam MG_INIT          = 3'b000,
-           MG_SPLASH_SCRN   = 3'b001, 
-           MG_PLAY_LEVEL    = 3'b010,
-           MG_BOSS_LEVEL    = 3'b011,
-           MG_PLAYERWIN     = 3'b100, 
-           MG_PLAYERLOST    = 3'b101,  
-           MG_GAMEOVER      = 3'b110;   
            
 localparam startMsgX        = 166;
-localparam startMsgY        = 335; 
+localparam startMsgY        = 335;
+localparam moonTextX        = 300;
+localparam moonTextY        = 8;
+
 
           
 reg [3:0] textScale_r;      
@@ -104,31 +94,37 @@ wire [3:0] textScale_w;
 
 // splash screen message
 reg [5:0]   startMsg [21:0];
+reg [5:0]   moonText [3:0];
 
 initial begin
     // populate static text messages
-    startMsg[0] = `P;
-    startMsg[1] = `R;
-    startMsg[2] = `E;
-    startMsg[3] = `S;
-    startMsg[4] = `S;
-    startMsg[5] = `SP;
-    startMsg[6] = `A;
-    startMsg[7] = `N;
-    startMsg[8] = `Y;
-    startMsg[9] = `SP;
-    startMsg[10] = `K;
-    startMsg[11] = `E;
-    startMsg[12] = `Y;
-    startMsg[13] = `SP;
-    startMsg[14] = `T;
-    startMsg[15] = `O;
-    startMsg[16] = `SP;
-    startMsg[17] = `S;
-    startMsg[18] = `T;
-    startMsg[19] = `A;
-    startMsg[20] = `R;
-    startMsg[21] = `T;
+    startMsg[0]     = `P;
+    startMsg[1]     = `R;
+    startMsg[2]     = `E;
+    startMsg[3]     = `S;
+    startMsg[4]     = `S;
+    startMsg[5]     = `SP;
+    startMsg[6]     = `A;
+    startMsg[7]     = `N;
+    startMsg[8]     = `Y;
+    startMsg[9]     = `SP;
+    startMsg[10]    = `K;
+    startMsg[11]    = `E;
+    startMsg[12]    = `Y;
+    startMsg[13]    = `SP;
+    startMsg[14]    = `T;
+    startMsg[15]    = `O;
+    startMsg[16]    = `SP;
+    startMsg[17]    = `S;
+    startMsg[18]    = `T;
+    startMsg[19]    = `A;
+    startMsg[20]    = `R;
+    startMsg[21]    = `T;
+    
+    moonText[0] = `M;
+    moonText[1] = `O;
+    moonText[2] = `O;
+    moonText[3] = `N;
      
 end
 
@@ -145,11 +141,6 @@ always @(posedge clk_i) begin
     case(gameState_i)
         MG_SPLASH_SCRN: begin
         
-            textScale_r         <= 2; 
-            textColor           <= PURPLE;
-            charSelect_r        <= startMsg[charCount];
-            y0                  <= startMsgY;
-            
             if (px_i - x0 == charWidth_w) begin     // check value                 
                 if(charCount == 21) begin
                     charCount   <= 0;
@@ -159,7 +150,33 @@ always @(posedge clk_i) begin
                     charCount   <= charCount + 1;
                     x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
                 end
-            end                  
+            end        
+            
+            textScale_r         <= 2; 
+            textColor           <= PURPLE;
+            charSelect_r        <= startMsg[charCount];
+            y0                  <= startMsgY;            
+                      
+        end 
+              
+        MG_PLAY_LEVEL: begin
+                          
+            if (px_i - x0 == charWidth_w) begin     // check value                 
+                if(charCount >= 3) begin
+                    charCount   <= 0;
+                    x0          <= moonTextX;
+                end
+                else begin
+                    charCount   <= charCount + 1;
+                    x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
+                end
+            end 
+            
+            y0                  <= moonTextY;
+            textScale_r         <= 2; 
+            textColor           <= WHITE;      
+            charSelect_r        <= moonText[charCount];             
+                   
         end
         
         default: begin

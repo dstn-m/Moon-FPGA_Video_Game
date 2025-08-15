@@ -20,7 +20,10 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module MoonGameController(
+module MoonGameController #(       
+                            `include "MoonGameParams.v"
+                            )
+    (
     input clkMain_i, clk1kHz_i, rst_i, 
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
@@ -28,16 +31,7 @@ module MoonGameController(
     output [11:0] color_o
     );
    
-//-- GAME STATES --//
-localparam MG_STATEBITS    = 3;
 
-localparam MG_INIT          = 3'b000,
-           MG_SPLASH_SCRN   = 3'b001, 
-           MG_PLAY_LEVEL    = 3'b010,
-           MG_BOSS_LEVEL    = 3'b011,
-           MG_PLAYERWIN     = 3'b100, 
-           MG_PLAYERLOST    = 3'b101,  
-           MG_GAMEOVER      = 3'b110;
            
 // GAME PARAMETERS           
 localparam INIT_HEALTH = 2'b11;

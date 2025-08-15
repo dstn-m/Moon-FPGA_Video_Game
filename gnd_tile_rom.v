@@ -25,14 +25,15 @@ module gnd_tile_rom(
     output reg [11:0] color_o
     );
 
-reg[10:0] addr_in;
+//wire [10:0] addr_in;
 
-always @ (posedge clk_i) begin
-    addr_in <= addr;            // latch in current address
-end    
+//always @ (posedge clk_i) begin
+//    addr_in <= addr;            // latch in current address
+//end    
     
 always @*
-    case(addr_in)
+    //case(addr_in)
+    case(addr)
 		12'd0: color_o = 12'b010110111001;
 		12'd1: color_o = 12'b010110111001;
 		12'd2: color_o = 12'b010110111001;

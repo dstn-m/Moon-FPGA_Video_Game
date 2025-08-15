@@ -20,15 +20,15 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module MoonGame_TopModule(
+module MoonGame_TopModule #(
+                            `include "MoonGameParams.v"
+                            )
+    (
     input clk_i, rst_i, BTNR_i, BTNL_i, BTNU_i, BTNC_i,
     output hsync_o, vsync_o,
     output audioPWM_o, audioPWM_n_o,
     output [3:0] red_o, grn_o, blu_o 
     );
-    
-localparam MAX_X_CNT    = 639;  // maximum screen pixel width   
-localparam MAX_Y_CNT    = 479;  // maximum screen pixel height
     
 // clocks 
 wire clk_25MHz, clk_1k_w, clk_char_o;
@@ -86,9 +86,9 @@ character_controller CC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .disp_active(disp_ac
 			 
 //- AUDIO ENGINE -//
 // Utilizes a PWM-based DAC to play stored audio files
-AudioPWM_Top AGEN(
-     .clk100MHz_i(clk_i), .rst_i(rst_i), .trigger_i(mid_w), .jump_i(jump_w),
-     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
+//AudioPWM_Top AGEN(
+//     .clk100MHz_i(clk_i), .rst_i(rst_i), .trigger_i(mid_w), .jump_i(jump_w),
+//     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
 
 /*
 assign color = (char_active)	 ? char_color :
@@ -96,7 +96,7 @@ assign color = (char_active)	 ? char_color :
                //(disp_active) ? 12'hf0f : 
                12'h000;
 */
-assign screenRefresh_w = (px_w == MAX_X_CNT) && (py_w == MAX_Y_CNT);
+assign screenRefresh_w = (px_w == MAX_X_CNT) && (py_w == MAX_Y_CNT + 1);
 
 assign red_o = color_w[11:8];
 assign grn_o = color_w[7:4];
