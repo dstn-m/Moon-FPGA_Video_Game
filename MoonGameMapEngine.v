@@ -87,7 +87,7 @@ reg memShift = 0;
 wire[10:0] py_offset_w; // use py_i to generate row coordinates, offset by LEVEL3 pixels
 assign py_offset_w = py_i - LEVEL3;
 
-reg[5:0]  map_col_x_cnt = COL_WIDTH - 1;    // 0 - 63
+reg[5:0]  map_col_x_cnt = 0;//COL_WIDTH - 1;    // 0 - 63
 
 wire[1:0] objectRow_w, objectCol_w;
 wire[3:0] objectTile_w;                         // tiles 0 - 15
@@ -394,11 +394,34 @@ assign tile_addr_w = tile_addr_r;
 
 // IF OBJECTS IN CURRENT COLUMN ARE ACTIVE SURFACES (WALKABLE) SET BITS TO 1 
 // FILL_O IS ALL 1'S, SO CHECK THAT CONDITION FIRST
+
 assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_r][31:24] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_r][31:24] & SURFACE_ACT));
 assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_r][23:16] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_r][23:16] & SURFACE_ACT));
 assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_r][15:8]  == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_r][15:8]  & SURFACE_ACT));
 assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_r][7:0]   == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_r][7:0]   & SURFACE_ACT));
 
+/*
+assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_r][31:24]  == FLAT_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][31:24]  == LEFT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][31:24]  == RIGHT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][31:24]  == HILL_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][31:24]  == PLATFORM_O) ? 1 : 0;
+assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_r][23:16]  == FLAT_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][23:16]  == LEFT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][23:16]  == RIGHT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][23:16]  == HILL_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][23:16]  == PLATFORM_O) ? 1 : 0;                           
+assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_r][15:8]   == FLAT_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][15:8]   == LEFT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][15:8]   == RIGHT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][15:8]   == HILL_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][15:8]   == PLATFORM_O) ? 1 : 0;
+assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_r][7:0]    == FLAT_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][7:0]    == LEFT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][7:0]    == RIGHT_CORNER_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][7:0]    == HILL_O) ? 1 :
+                            (mapDataRAM_r[currColDisplay_r][7:0]    == PLATFORM_O) ? 1 : 0;
+*/
 
 //////////////////////////////////////////////////////////////////////////////////
 initial begin
@@ -530,10 +553,10 @@ always @ (posedge clk_i) begin
     else begin    
         // pixel counter within each column, dictates pixel x address for each tile
         // count continues until rollover or reset to scroll_x_count
-        map_col_x_cnt <= (map_region_w) ? px_i[5:0] + scroll_x_count_r : 
+        map_col_x_cnt <= (disp_active_i) ? px_i[5:0] + scroll_x_count_r : //map_region_w
                                           scroll_x_count_r;
         
-        if (map_region_w) begin 
+        if (disp_active_i) begin     //map_region_w
             prevColDisplay_r <= currColDisplay_r; 
             mapDataRAM_r[currColDisplay_r] <= map_ROM_data_w;   // LATCH MAP COL INTO RAM
             if (map_col_x_cnt == COL_WIDTH - 1)begin
