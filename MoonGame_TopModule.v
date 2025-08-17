@@ -44,12 +44,25 @@ wire [8:0] ht_upper, ht_lower;
   
   
 //- VGA CONTROLLER -//    
-vga_top VGA1(.clk_i(clk_i), .rst_i(rst_i), .hsync_o(hsync_o), .vsync_o(vsync_o),
-             .clk_o(clk_25MHz), .disp_active(disp_active_w), .px_o(px_w), .py_o(py_w)); 
+vga_top VGA1(.clk_i(clk_25MHz), .rst_i(rst_i), .hsync_o(hsync_o), .vsync_o(vsync_o),
+             //.clk_o(clk_25MHz), 
+             .disp_active(disp_active_w), .px_o(px_w), .py_o(py_w)); 
              
 //- GAME CLOCKS -//
 // input :  25MHz clock
 // outputs: 1kHz, slower clock TBD
+  MoonGameClockWizard_1 MGC2
+   (
+    // Clock out ports
+    .CLK_25MHZ_O(clk_25MHz),     // output CLK_25MHZ_O
+    .CLK_5MHZ_O(CLK_5MHZ_O),     // output CLK_5MHZ_O
+    // Status and control signals
+    .reset(rst_i), // input reset
+    .locked(locked),       // output locked
+   // Clock in ports
+    .clk_in1(clk_i));      // input clk_in1
+
+
 MoonGameClocks GC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .clk_1k_o(clk_1k_w));// .clk_scroll_o(clk_char_o)); 
 
 //- GAME ENGINE -//
@@ -66,7 +79,7 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk1kHz_i(clk_1k_w), .rst_i(rst_
 // debounces BASYS3 user buttons
 // inputs: clk, buttons
 // outputs: debounced signals
-PlayerControls PC(.clk_i(clk_1k_w), .rst_i(rst_i), 
+PlayerControls PC(.clk_i(clk_25MHz), .en_i(clk_1k_w), .rst_i(rst_i), 
                   .btnr_i(BTNR_i), .btnl_i(BTNL_i), .btnt_i(BTNU_i), .btnm_i(BTNC_i),
                   .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w));
                   

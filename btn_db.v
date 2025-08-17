@@ -20,7 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 module btn_db(
-    input clk_i, rst_i, btn_i,
+    input clk_i, en_i, rst_i, btn_i,
     output btn_db_o
     );
 reg db1, db2, db3;    
@@ -32,9 +32,11 @@ always @(posedge clk_i) begin
         db3 <= 0;
     end    
     else begin
-        db1 <= btn_i;
-        db2 <= db1;
-        db3 <= db2;
+        if(en_i) begin
+            db1 <= btn_i;
+            db2 <= db1;
+            db3 <= db2;
+        end    
     end    
 end 
 

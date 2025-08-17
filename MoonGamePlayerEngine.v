@@ -31,7 +31,8 @@ module MoonGamePlayerEngine #(
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
     input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
-	output character_active, char_body,
+    output [9:0]player_x_o, player_y_o,
+	output character_active_o, char_body,
     output [11:0] color_o
 	
     );
@@ -291,7 +292,7 @@ assign char_col 	= 	pix_x - charx; //(char_active && rvs) ? body_dir - (pix_x - 
                                                      
 assign char_row 	= pix_y - chary + char_offset;
  
-assign char_body_w  = char_disp && (char_col <= 33);       // main parts of character head/torso
+assign char_body_w  = char_disp && (char_col <= PLAYER_FRONT_OFFSET);       // main parts of character head/torso
 assign char_body    = char_body_w;
 //assign jump_pulse 	= jump & ~jump_prev;
 
@@ -335,7 +336,10 @@ assign foot_x_f =  rvs ? legx - 6   : legx + 24;
 assign foot_y   =  legy + 21;	
 ///////////////////////////////////
 ///////////////////////////////////
-assign character_active = char_disp || leg_disp;
+assign character_active_o = char_disp || leg_disp;
+
+assign player_x_o = charx;
+assign player_y_o = chary;
 	
 assign color_o 		= char_disp  ? char_color :
 				      leg_disp   ? leg_color  :

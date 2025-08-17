@@ -29,6 +29,16 @@ parameter LEVEL2       = LEVEL3 + LEVEL_HEIGHT,
 parameter LEVEL1       = LEVEL2 + LEVEL_HEIGHT,
 parameter LEVEL0       = LEVEL1 + LEVEL_HEIGHT,
 
+parameter L3_MEM       = 31,
+parameter L2_MEM       = 23,
+parameter L1_MEM       = 15,
+parameter L0_MEM       = 7,
+
+parameter LFT_MEM      = 3,
+parameter LFT_DN_MEM   = 2,
+parameter RT_MEM       = 1,
+parameter RT_DN_MEM    = 0,
+
 parameter L3_SURF      = 4'b1000,
 parameter L2_SURF      = 4'b0100,
 parameter L1_SURF      = 4'b0010,

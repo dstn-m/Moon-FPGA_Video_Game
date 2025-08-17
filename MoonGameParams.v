@@ -41,4 +41,9 @@ parameter BLACK            = 0,
 parameter BLUE             = 12'b0000_0000_1111,
 parameter WHITE            = 12'b1111_1111_1111,
 parameter RED              = 12'b1111_0000_0000,
-parameter PURPLE           = 12'b1010_0100_1010
+parameter PURPLE           = 12'b1010_0100_1010,
+
+parameter TRUE             = 1,
+parameter FALSE            = 0,
+
+parameter PLAYER_FRONT_OFFSET = 33

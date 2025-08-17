@@ -41,9 +41,11 @@ module MoonGameMapEngine #(
     (
     input clk_i, rst_i, char_body,
     input disp_active_i, fwd_i, rvs_i, screenRefresh_i,
-    input [10:0] px_i, py_i, 
+    input [10:0] px_i, py_i,
+    input collision_right_i, collision_left_i,
     output map_disp_active, 
     output [3:0] surfaceActive_o,
+    output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
     output [11:0] color_o
     );
@@ -685,9 +687,11 @@ bg_rom MR3 (.clk_i(clk_i), .addr(bg_tile_addr_w), .color_o(bg_tile_color_w));
 assign map_region_w = disp_active_i && (py_i > (LEVEL3 - 1)) ? 1 : 0;
 assign map_disp_active = (map_region_w || bg_region_w);
 
+assign currColDisplay_o = currColDisplay_r;
 
-assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) ? 0 : 1;
-assign rvs_en = (mapRAM_tail_r == 0) && (scroll_x_count_r == 0)  ? 0 : 1;
+assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) && (collision_right_i == FALSE) ? 0 : 1;
+assign rvs_en = (mapRAM_tail_r == 0) && (scroll_x_count_r == 0) && 
+                (collision_left_i == FALSE)  ? 0 : 1;
 
 assign color_o = map_region_w && ~ emptyTile_r      ? map_tile_color :
                  bg_region_w                        ? bg_tile_color_w :

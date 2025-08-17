@@ -55,8 +55,7 @@ wire rvs_en_w, fwd_en_w;
 //------------
 
 // graphics engine
-GraphicsController #(.MG_STATEBITS(MG_STATEBITS))
-                    GC (.clk_i(clkMain_i), .rst_i(rst_i), 
+GraphicsController GC (.clk_i(clkMain_i), .rst_i(rst_i), 
                        .px_i(px_i), .py_i(py_i),
                        .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
                        .screenRefresh_i(screenRefresh_i),

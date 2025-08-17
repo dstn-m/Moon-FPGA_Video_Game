@@ -15,9 +15,11 @@
 
 
 
-module GraphicsController #(MG_STATEBITS=3, 
-                    `include "MoonGameMapParams.v"
-                    )
+module GraphicsController #( 
+                            `include "MoonGameMapParams.v"
+                            ,
+                            `include "MoonGameParams.v"
+                            )
 (
     input clk_i, rst_i,
     input [10:0] px_i, py_i, 
@@ -29,30 +31,42 @@ module GraphicsController #(MG_STATEBITS=3,
  
  //`include "MoonGameMapParams.v"
  
- // PARAMETERS      
- localparam BLACK           = 0;  
- localparam BLUE            = 12'b0000_0000_1111;
- localparam WHITE           = 12'b1111_1111_1111;
- 
- localparam MG_INIT          = 3'b000,
-            MG_SPLASH_SCRN   = 3'b001, 
-            MG_PLAY_LEVEL    = 3'b010,
-            MG_BOSS_LEVEL    = 3'b011,
-            MG_PLAYERWIN     = 3'b100, 
-            MG_PLAYERLOST    = 3'b101,  
-            MG_GAMEOVER      = 3'b110;
- 
  // REGISTERS
 //----------
 reg [11:0] color_r;
 
 // WIRES
-wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w;
+wire[9:0] player_x_w, player_y_w;
+wire [3:0]surfaceActive_w, currColDisplay_w;
 wire char_body_w, char_active_w, map_active_w, text_active_w, logo_active_w;
-wire [3:0]surfaceActive_w;
+wire collision_left_w, collision_right_w;
+wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w;
 
 //////////////////////////////////////////////////////////////////////////////////
+// DRAW MOON DURING LEVEL PLAY
+//////////////////////////////////////////////////////////////////////////////////
+localparam MOON_W            = 64;
+localparam MOON_H            = 64;
+localparam MOON_X            = 350;
+localparam MOON_Y            = 64;
+localparam MOONSCALE         = 2;
+
+wire [5:0] moon_col_w, moon_row_w;
+wire[11:0] moon_addr_w;
+wire moon_active_w;
+wire[11:0] moon_color_w;
+
+assign moon_col_w        = (px_i - MOON_X) >> (MOONSCALE>>1);
+assign moon_row_w        = (py_i - MOON_Y) >> (MOONSCALE>>1);
+
+assign moon_active_w    = (moon_color_w != GRN) && 
+                          (px_i > MOON_X) && (px_i < MOON_X + MOON_W*MOONSCALE + 1) && 
+                          (py_i > MOON_Y) && (py_i < MOON_Y + MOON_H*MOONSCALE + 1) ? 1 : 0;
+                          
+assign moon_addr_w = {moon_row_w, moon_col_w}; 
+//////////////////////////////////////////////////////////////////////////////////                        
 // DRAW LOGO DURING SPLASH SCREEN
+//////////////////////////////////////////////////////////////////////////////////
 localparam LOGO_W            = 64;
 localparam LOGO_H            = 48;
 localparam LOGO_X            = 180;
@@ -106,7 +120,7 @@ assign logoRow_w        = (py_i - logoY_w) >> (LOGOSCALE>>1);
 assign logoAddr_w       = {logoRow_w, logoCol_w};
 
 //////////////////////////////////////////////////////////////////////////////////    
- //////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
 //
@@ -115,32 +129,68 @@ assign logoAddr_w       = {logoRow_w, logoCol_w};
 // map controller
 wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 
-MoonGameMapEngine 
-            ME1 (.clk_i(clk_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
-                 .px_i(px_i), .py_i(py_i), .map_disp_active(map_active_w), .surfaceActive_o(surfaceActive_w), .screenRefresh_i(screenRefresh_i), .char_body(char_body_w),
-				 .mapDataRAM_o(mapDataRAM_w),
-                 .color_o(game_map_color_w));
+wire[3:0] test_w;
 
-MoonGamePlayerEngine MGP1 (.clk_i(clk_i), .rst_i(rst_i), .disp_active(disp_active_i), .fwd(fwd_i), .rvs(rvs_i), .jump(jump_i),
-                           .surfaceActive_i(surfaceActive_w),
-                           .mapDataRAM_i(mapDataRAM_w),
-                          .scrn_refresh(screenRefresh_i), .char_body(char_body_w), 
-                          .pix_x(px_i), .pix_y(py_i), .character_active(char_active_w), 
-                          .color_o(char_color_w));
+MoonGameMapEngine MGME
+               (.clk_i(clk_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .px_i(px_i), .py_i(py_i), 
+                .collision_right_i(collision_right_w), .collision_left_i(collision_left_w),
+                .map_disp_active(map_active_w), 
+                .surfaceActive_o(surfaceActive_w), .currColDisplay_o(currColDisplay_w),
+                .screenRefresh_i(screenRefresh_i), .char_body(char_body_w),
+				.mapDataRAM_o(mapDataRAM_w),
+                .color_o(game_map_color_w));
 
+MoonGamePlayerEngine MGPE
+               (.clk_i(clk_i), .rst_i(rst_i), .disp_active(disp_active_i), .fwd(fwd_i), .rvs(rvs_i), .jump(jump_i),
+                .surfaceActive_i(surfaceActive_w),
+                .mapDataRAM_i(mapDataRAM_w),
+                .scrn_refresh(screenRefresh_i), 
+                .player_x_o(player_x_w), .player_y_o(player_y_w),
+                .char_body(char_body_w), 
+                .pix_x(px_i), .pix_y(py_i), .character_active_o(char_active_w), 
+                .color_o(char_color_w));
+
+MoonGameCollisionDetection MGCD 
+               (.clk_i(clk_i), .rst_i(rst_i), .fwd_i(fwd_i), .rvs_i(rvs_i), .player_active_i(char_active_w), 
+                .screenRefresh_i(screenRefresh_i),
+                .px_i(px_i), .py_i(py_i),
+                .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .currColDisplay_i(currColDisplay_w),
+                .mapDataRAM_i(mapDataRAM_w),
+                .barrier_object_r(test_w),
+                .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
+                //.surface_object_o(), .barrier_object_o());	
+ 
 // char controller
 
 // text controller   
 MoonGameTextController 
     MGTC (.clk_i(clk_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .textActive_o(text_active_w), .color_o(text_color_w));
     
-MoonGameLogo_rom MGLR (.clk_i(clk_i), .addr(logoAddr_w), .color_o(logo_color_w));       
+MoonGameLogo_rom MGLR (.clk_i(clk_i), .addr(logoAddr_w), .color_o(logo_color_w));
+bg_moon_rom BGMR (.clk_i(clk_i), .addr(moon_addr_w), .color_o(moon_color_w));       
+//////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // ASSIGN COLOR BASED ON ACTIVE GAME OBJECT
 always@(*) begin
     if(~disp_active_i) begin
         color_r <= BLACK;
     end
+    // DEBUG
+    else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
+        color_r = (test_w[LFT_MEM] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 12 && px_i < 16 && py_i >2 && py_i < 6) begin 
+        color_r = (test_w[RT_MEM] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 2 && px_i < 6 && py_i >12 && py_i < 16) begin 
+        color_r = (test_w[LFT_DN_MEM] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 12 && px_i < 16 && py_i >12 && py_i < 16) begin 
+        color_r = (test_w[RT_DN_MEM] == TRUE) ? WHITE : RED;
+    end 
+
     else if(text_active_w) begin
         color_r <= text_color_w;
     end
@@ -150,9 +200,19 @@ always@(*) begin
     else if(char_active_w) begin
         color_r <= char_color_w;
     end
+    else if (gameState_i == MG_PLAY_LEVEL) begin
+        color_r <= (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
+                   (map_active_w) ? game_map_color_w : 
+                   BLACK;
+    end
+    /*
     else if (map_active_w) begin
         color_r <= (gameState_i == MG_PLAY_LEVEL) ? game_map_color_w : BLACK;
     end
+    else if (moon_active_w) begin
+        color_r <= (gameState_i == MG_PLAY_LEVEL) ? moon_color_w : BLACK;
+    end  
+    */  
     else begin
         color_r <= BLACK;
     end

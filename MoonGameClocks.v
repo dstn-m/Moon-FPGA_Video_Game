@@ -39,10 +39,11 @@ begin
     end
     else begin
         if (cnt_1kHz_r == CNT1KHZ) begin
-            clk_1kHz_r <= ~clk_1kHz_r; 
+            clk_1kHz_r <= 1;//~clk_1kHz_r; 
             cnt_1kHz_r = 0;
         end
         else begin
+            clk_1kHz_r <= 0;
             cnt_1kHz_r <= cnt_1kHz_r + 1;
         end    
     end    
