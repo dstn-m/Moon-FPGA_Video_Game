@@ -129,8 +129,8 @@ assign logoAddr_w       = {logoRow_w, logoCol_w};
 // map controller
 wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 
-wire[3:0] test_w;
-
+wire[3:0] test_w, col_wire;
+wire[7:0] obj_wire;
 MoonGameMapEngine MGME
                (.clk_i(clk_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
                 .px_i(px_i), .py_i(py_i), 
@@ -158,7 +158,7 @@ MoonGameCollisionDetection MGCD
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .currColDisplay_i(currColDisplay_w),
                 .mapDataRAM_i(mapDataRAM_w),
-                .barrier_object_r(test_w),
+                .barrier_object_r(test_w), .player_col_r(col_wire), .next_obj(obj_wire),
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
                 //.surface_object_o(), .barrier_object_o());	
  
@@ -177,7 +177,7 @@ always@(*) begin
     if(~disp_active_i) begin
         color_r <= BLACK;
     end
-    // DEBUG
+    // DEBUG /////////////////////////////////
     else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
         color_r = (test_w[LFT_MEM] == TRUE) ? WHITE : RED;
     end    
@@ -190,7 +190,46 @@ always@(*) begin
     else if (px_i > 12 && px_i < 16 && py_i >12 && py_i < 16) begin 
         color_r = (test_w[RT_DN_MEM] == TRUE) ? WHITE : RED;
     end 
-
+    //
+    else if (px_i > 2 && px_i < 6 && py_i >24 && py_i < 28) begin 
+        color_r = (col_wire[3] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 12 && px_i < 16 && py_i >24 && py_i < 28) begin 
+        color_r = (col_wire[2] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 22 && px_i < 26 && py_i >24 && py_i < 28) begin 
+        color_r = (col_wire[1] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 32 && px_i < 36 && py_i >24 && py_i < 28) begin 
+        color_r = (col_wire[0] == TRUE) ? WHITE : RED;
+    end 
+    //
+    else if (px_i > 2 && px_i < 6 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[7] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 12 && px_i < 16 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[6] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 22 && px_i < 26 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[5] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 32 && px_i < 36 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[4] == TRUE) ? WHITE : RED;
+    end 
+    else if (px_i > 42 && px_i < 46 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[3] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 52 && px_i < 56 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[2] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 62 && px_i < 66 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[1] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 72 && px_i < 76 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[0] == TRUE) ? WHITE : RED;
+    end     
+    
+    ///////////////////////////////////////////////////////////////////
     else if(text_active_w) begin
         color_r <= text_color_w;
     end

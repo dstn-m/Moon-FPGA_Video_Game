@@ -191,6 +191,11 @@ wire[MAP_MEM_SIZE-1:0] mapCurrMemAddr_w;
 assign mapCurrMemAddr_w = mapRAM_tail_r + currColDisplay_r;
 
 // pack the output with contents of RAM
+assign mapDataRAM_o = {mapDataRAM_r[10],mapDataRAM_r[9],mapDataRAM_r[8],
+                       mapDataRAM_r[7],mapDataRAM_r[6],mapDataRAM_r[5],
+                       mapDataRAM_r[4],mapDataRAM_r[3],mapDataRAM_r[2],
+                       mapDataRAM_r[1],mapDataRAM_r[0]};
+/*
 assign mapDataRAM_o[(MAPMEM_BITS-1)   :0]               = mapDataRAM_r[0];
 assign mapDataRAM_o[(MAPMEM_BITS*2)-1 :MAPMEM_BITS]     = mapDataRAM_r[1];
 assign mapDataRAM_o[(MAPMEM_BITS*3)-1 :MAPMEM_BITS*2]   = mapDataRAM_r[2];
@@ -202,7 +207,7 @@ assign mapDataRAM_o[(MAPMEM_BITS*8)-1 :MAPMEM_BITS*7]   = mapDataRAM_r[7];
 assign mapDataRAM_o[(MAPMEM_BITS*9)-1 :MAPMEM_BITS*8]   = mapDataRAM_r[8];
 assign mapDataRAM_o[(MAPMEM_BITS*10)-1:MAPMEM_BITS*9]   = mapDataRAM_r[9];
 assign mapDataRAM_o[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10]  = mapDataRAM_r[10];
-
+*/
 // object wires 
 wire[OBJECT_BITS-1:0] currentObject_w;
 
@@ -689,9 +694,9 @@ assign map_disp_active = (map_region_w || bg_region_w);
 
 assign currColDisplay_o = currColDisplay_r;
 
-assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) && (collision_right_i == FALSE) ? 0 : 1;
-assign rvs_en = (mapRAM_tail_r == 0) && (scroll_x_count_r == 0) && 
-                (collision_left_i == FALSE)  ? 0 : 1;
+assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) || (collision_right_i == TRUE) ? 0 : 1;
+assign rvs_en = ((mapRAM_tail_r == 0) && (scroll_x_count_r == 0)) || 
+                (collision_left_i == TRUE)  ? 0 : 1;
 
 assign color_o = map_region_w && ~ emptyTile_r      ? map_tile_color :
                  bg_region_w                        ? bg_tile_color_w :

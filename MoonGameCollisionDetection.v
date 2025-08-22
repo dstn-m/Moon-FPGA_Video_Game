@@ -30,15 +30,16 @@ module MoonGameCollisionDetection #(
     input[9:0] player_x_i, player_y_i,
     input[3:0]currColDisplay_i,
 	input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,     
-    output[3:0] barrier_object_r,
+    output reg[3:0] barrier_object_r, player_col_r,
+    output[7:0] next_obj,
 	output collision_right_o, collision_left_o 
     );    
 
-reg [3:0] player_col_r, // active column where the player sprite is
-          col_left_r,   // column to left of player sprite 
-          col_right_r;  // column to right of player sprite
-reg [3:0] surface_object_r = 0, 
-          barrier_object_r = 0;
+reg [3:0] //player_col_r = 0, // active column where the player sprite is
+          col_left_r = 0,   // column to left of player sprite 
+          col_right_r = 0;  // column to right of player sprite
+reg [3:0] surface_object_r = 0;//, 
+          //barrier_object_r = 0;
 reg collision_left_r = FALSE, 
     collision_right_r = FALSE;
 // objects in ram to either side and down of player 
@@ -57,8 +58,8 @@ reg [OBJECT_BITS-1:0]   object_right_r,
                         object_left_r, 
                         object_left_dn_r;
 
-wire player_y_foot_w;
-assign player_y_foot_w = player_y_i + 60;
+wire [9:0]player_y_foot_w;
+assign player_y_foot_w = player_y_i + 59;
 ///////////////////////////////////
 ///////////////////////////////////
 wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
@@ -77,6 +78,7 @@ assign mapDataRAM_w[10] = mapDataRAM_i[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10];
 //////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////
 // LATCH THE CURRENT COLUMN 
+
 always @ (posedge clk_i) begin
     if(rst_i) begin
         player_col_r        <= 0;
@@ -89,43 +91,52 @@ always @ (posedge clk_i) begin
         
     end
     else begin
-        if (px_i == player_x_i + 24) begin
+        // get columns during first last row of display
+        if ((px_i == player_x_i + 6) && (py_i == 0)) begin
             player_col_r    <= currColDisplay_i;
             col_left_r      <= currColDisplay_i - 1;
             col_right_r     <= currColDisplay_i + 1;            
         end
-        
-        if (player_y_foot_w <= LEVEL3) begin
-            object_right_r      <= mapDataRAM_w[col_right_r][L3_MEM:L3_MEM-OBJECT_BITS-1];  
-            object_right_dn_r   <= mapDataRAM_w[col_right_r][L2_MEM:L2_MEM-OBJECT_BITS-1]; 
-            object_left_r       <= mapDataRAM_w[col_left_r][L3_MEM:L3_MEM-OBJECT_BITS-1];
-            object_left_dn_r    <= mapDataRAM_w[col_left_r][L2_MEM:L2_MEM-OBJECT_BITS-1];
-
-        end
-        else if (player_y_foot_w <= LEVEL2) begin
-            object_right_r      <= mapDataRAM_w[col_right_r][L2_MEM:L2_MEM-OBJECT_BITS-1];  
-            object_right_dn_r   <= mapDataRAM_w[col_right_r][L1_MEM:L1_MEM-OBJECT_BITS-1]; 
-            object_left_r       <= mapDataRAM_w[col_left_r][L2_MEM:L2_MEM-OBJECT_BITS-1];
-            object_left_dn_r    <= mapDataRAM_w[col_left_r][L1_MEM:L1_MEM-OBJECT_BITS-1];            
-
-
-        end
-        else if (player_y_foot_w <= LEVEL1) begin
-            object_right_r      <= mapDataRAM_w[col_right_r][L1_MEM:L1_MEM-OBJECT_BITS-1];  
-            object_right_dn_r   <= mapDataRAM_w[col_right_r][L0_MEM:L0_MEM-OBJECT_BITS-1]; 
-            object_left_r       <= mapDataRAM_w[col_left_r][L1_MEM:L1_MEM-OBJECT_BITS-1];
-            object_left_dn_r    <= mapDataRAM_w[col_left_r][L0_MEM:L0_MEM-OBJECT_BITS-1];
-
-
-        end
-        else begin
-            object_right_r      <= mapDataRAM_w[col_right_r][L0_MEM:L0_MEM-OBJECT_BITS-1];  
-            object_right_dn_r   <= EMPTY_O;
-            object_left_r       <= mapDataRAM_w[col_left_r][L0_MEM:L0_MEM-OBJECT_BITS-1];
-            object_left_dn_r    <= EMPTY_O;        
-        end                    
+        //if(screenRefresh_i) begin
+            if (player_y_foot_w <= LEVEL3) begin
+                object_right_r      <= EMPTY_O;  
+                object_right_dn_r   <= mapDataRAM_w[col_right_r][L3_MEM:L3_MEM-(OBJECT_BITS-1)]; 
+                object_left_r       <= EMPTY_O;
+                object_left_dn_r    <= mapDataRAM_w[col_left_r][L3_MEM:L3_MEM-(OBJECT_BITS-1)];
+    
+            end
+            else if (player_y_foot_w <= LEVEL2) begin
+                object_right_r      <= mapDataRAM_w[col_right_r][L3_MEM:L3_MEM-(OBJECT_BITS-1)];  
+                object_right_dn_r   <= mapDataRAM_w[col_right_r][L2_MEM:L2_MEM-(OBJECT_BITS-1)]; 
+                object_left_r       <= mapDataRAM_w[col_left_r][L3_MEM:L3_MEM-(OBJECT_BITS-1)];
+                object_left_dn_r    <= mapDataRAM_w[col_left_r][L2_MEM:L2_MEM-(OBJECT_BITS-1)];            
+    
+    
+            end
+            else if (player_y_foot_w <= LEVEL1) begin
+                object_right_r      <= mapDataRAM_w[col_right_r][L2_MEM:L2_MEM-(OBJECT_BITS-1)];  
+                object_right_dn_r   <= mapDataRAM_w[col_right_r][L1_MEM:L1_MEM-(OBJECT_BITS-1)]; 
+                object_left_r       <= mapDataRAM_w[col_left_r][L2_MEM:L2_MEM-(OBJECT_BITS-1)];
+                object_left_dn_r    <= mapDataRAM_w[col_left_r][L1_MEM:L1_MEM-(OBJECT_BITS-1)];
+            end
+            
+            else if (player_y_foot_w <= LEVEL0) begin
+                object_right_r      <= mapDataRAM_w[col_right_r][L1_MEM:L1_MEM-(OBJECT_BITS-1)];  
+                object_right_dn_r   <= mapDataRAM_w[col_right_r][L0_MEM:L0_MEM-(OBJECT_BITS-1)]; 
+                object_left_r       <= mapDataRAM_w[col_left_r][L1_MEM:L1_MEM-(OBJECT_BITS-1)];
+                object_left_dn_r    <= mapDataRAM_w[col_left_r][L0_MEM:L0_MEM-(OBJECT_BITS-1)];   
+            end        
+            else begin
+                object_right_r      <= mapDataRAM_w[col_right_r][L0_MEM:L0_MEM-(OBJECT_BITS-1)];  
+                object_right_dn_r   <= LEFT_EDGE_O;
+                object_left_r       <= mapDataRAM_w[col_left_r][L0_MEM:L0_MEM-(OBJECT_BITS-1)];
+                object_left_dn_r    <= RIGHT_EDGE_O;        
+            end    
+        //end
     end    
 end
+
+assign next_obj = object_right_r;
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // DETERMINE IF OBJECTS ARE CONSIDERED SURFACES OR BARRIERS
@@ -278,7 +289,7 @@ always @(*) begin
         
         LEFT_CORNER_O : begin
             surface_object_r[LFT_DN_MEM] = TRUE; 
-            barrier_object_r[LFT_DN_MEM] = TRUE ;
+            barrier_object_r[LFT_DN_MEM] = FALSE ;
          
         end     
          
@@ -425,10 +436,10 @@ always @ (posedge clk_i) begin
             collision_left_r <= TRUE;
         end      
             
-        //if(screenRefresh_i) begin 
-        //    collision_right_r <= FALSE;
-        //    collision_left_r  <= FALSE;
-        //end 
+        if(screenRefresh_i) begin 
+            collision_right_r <= FALSE;
+            collision_left_r  <= FALSE;
+        end 
 
         
     end 
