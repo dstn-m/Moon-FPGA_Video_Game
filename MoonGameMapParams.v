@@ -19,6 +19,11 @@
 //////////////////////////////////////////////////////////////////////////////////
 parameter MAP_MAX_ADDR     = 35,
 parameter MAP_MEM_SIZE     = 6,
+
+localparam COL_WIDTH    = 64,   // width of major columns 
+
+localparam TILE_XY      = 16,   // xy size of small tiles 
+
 //////////////////////////////////////////////////////////////////////////////////
 // MAP CONSISTS OF 4 LEVELS, EACH 64 PIXELS HIGH
     // ASSIGN PIXEL HEIGHTS
@@ -38,6 +43,11 @@ parameter LFT_MEM      = 3,
 parameter LFT_DN_MEM   = 2,
 parameter RT_MEM       = 1,
 parameter RT_DN_MEM    = 0,
+
+parameter LMEM         = 1, // left memory
+parameter LDMEM        = 0, // left down memory
+parameter RMEM         = 1, // right memory 
+parameter RDMEM        = 0, // right down memory 
 
 parameter L3_SURF      = 4'b1000,
 parameter L2_SURF      = 4'b0100,
@@ -70,7 +80,16 @@ parameter PLATFORM_O       = 8'b00000010,
 parameter FILL_O           = 8'b11111100,
 parameter EMPTY_O          = 8'b00000000,
 
+parameter [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O,
+
 parameter MAPMEM_BITS      = 32,
 parameter OBJECT_BITS      = 8,
-parameter DISPLAY_COLS     = 10   // max number of 64 pixel wide columns on screen
+parameter DISPLAY_COLS     = 10,   // max number of 64 pixel wide columns on screen
+
+//////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////
+localparam BG_TILE_XY   = 32,   // xy size of background tiles
+localparam BG_X_INC     = 1,
+localparam BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY
+
 

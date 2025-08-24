@@ -39,7 +39,7 @@ reg [11:0] color_r;
 wire[9:0] player_x_w, player_y_w;
 wire [3:0]surfaceActive_w, currColDisplay_w;
 wire char_body_w, char_active_w, map_active_w, text_active_w, logo_active_w;
-wire collision_left_w, collision_right_w;
+wire collision_left_w, collision_right_w, grounded_w;
 wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w;
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -147,7 +147,7 @@ MoonGamePlayerEngine MGPE
                 .mapDataRAM_i(mapDataRAM_w),
                 .scrn_refresh(screenRefresh_i), 
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
-                .char_body(char_body_w), 
+                .char_body(char_body_w), .grounded_o(grounded_w),
                 .pix_x(px_i), .pix_y(py_i), .character_active_o(char_active_w), 
                 .color_o(char_color_w));
 
@@ -158,6 +158,7 @@ MoonGameCollisionDetection MGCD
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .currColDisplay_i(currColDisplay_w),
                 .mapDataRAM_i(mapDataRAM_w),
+                .grounded_i(grounded_w),
                 .barrier_object_r(test_w), .player_col_r(col_wire), .next_obj(obj_wire),
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
                 //.surface_object_o(), .barrier_object_o());	
@@ -179,10 +180,10 @@ always@(*) begin
     end
     // DEBUG /////////////////////////////////
     else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
-        color_r = (test_w[LFT_MEM] == TRUE) ? WHITE : RED;
+        color_r = (collision_left_w) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >2 && py_i < 6) begin 
-        color_r = (test_w[RT_MEM] == TRUE) ? WHITE : RED;
+        color_r = (collision_right_w) ? WHITE : RED;
     end  
     else if (px_i > 2 && px_i < 6 && py_i >12 && py_i < 16) begin 
         color_r = (test_w[LFT_DN_MEM] == TRUE) ? WHITE : RED;

@@ -53,24 +53,9 @@ module MoonGameMapEngine #(
 //////////////////////////////////////////////////////////////////////////////////
 
 // local parameters 
-//localparam MAX_X_CNT    = 639;  // maximum screen pixel width   
-//localparam MAX_Y_CNT    = 479;  // maximum screen pixel height
-//localparam MAX_TILES    = 40;   // maximum number of small tiles in x dimension
-
-localparam TILE_XY      = 16;   // xy size of small tiles 
-localparam BG_TILE_XY   = 32;   // xy size of background tiles
-localparam COL_WIDTH    = 64;   // width of major columns   
- 
 localparam SCROLL_X_INCR= 2;    // number of pixels to increment per frame when scrolling
-localparam BG_X_INC     = 1;
-localparam BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY;
-
-
 localparam SURFACE_INACT= 8'b00011000;
-localparam [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O;
 
-
-reg memShift = 0;
 //////////////////////////////////////////////////////////////////////////////////
 // object tile 'addresses' -> set to true when 
 // tile of object is active. Each of these 'tiles' represents
@@ -86,15 +71,18 @@ reg memShift = 0;
 //      ---------------------
 //      | 12 | 13 | 14 | 15 |
 //      ---------------------
-wire[10:0] py_offset_w; // use py_i to generate row coordinates, offset by LEVEL3 pixels
+
+
+reg[5:0]  map_col_x_cnt = 0;                    // 0 - 63
+
+wire[10:0] py_offset_w;                         // use py_i to generate row coordinates, offset by LEVEL3 pixels
 assign py_offset_w = py_i - LEVEL3;
 
-reg[5:0]  map_col_x_cnt = 0;//COL_WIDTH - 1;    // 0 - 63
-
 wire[1:0] objectRow_w, objectCol_w;
-wire[3:0] objectTile_w;                         // tiles 0 - 15
 assign objectRow_w  = py_offset_w[5:4];         // row 0 - 3
 assign objectCol_w  = map_col_x_cnt[5:4];       // col 0 - 3
+
+wire[3:0] objectTile_w;                         // tiles 0 - 15
 assign objectTile_w = {objectRow_w, objectCol_w};   // {y, x}
 
 // positional categories of object tiles
@@ -127,11 +115,7 @@ assign LWR_MID_w        = (objectRow_w > 0) &&
 wire [1:0] activeLevel_w;
 assign activeLevel_w = ~py_offset_w[7:6];    // levels 0 - 3, 3 is highest so invert the value
 
-
 //////////////////////////////////////////////////////////////////////////////////
-
-localparam OFFSET_L1    = 64;
-localparam OFFSET_L2    = 128;
 //////////////////////////////////////////////////////////////////////////////////
 //-- state variables --//
 localparam gamestate_START  = 3'b000;
@@ -142,16 +126,10 @@ localparam gamestate_FAIL   = 3'b100;
 
 reg[2:0] gamestate_Curr, gamestate_Next;
 //////////////////////////////////////////////////////////////////////////////////
- 
-//-- Regs/Wires --//
 // tile display 
-
-
 wire[11:0]map_tile_color, bg_tile_color_w; 
 
-
 wire gnd_upper, gnd_lower, corner_left, corner_right, edge_left, edge_right, dbl_lvl, wall_tile;
-
 
 wire endOfDisplayRow_w, map_end, mem_addr_shift_r, mem_addr_shift_l, map_active;
 wire fwd_w, fwd_en, rvs_w, rvs_en;   
@@ -165,14 +143,11 @@ reg wall_collision_fwd = 0, wall_collision_rvs = 0;
 reg[MAP_MEM_SIZE-1:0] scroll_cnt = 0;
         
     // 'x' counters
-reg[3:0] currColDisplay_r = 0, prevColDisplay_r;  
+reg[3:0] currColDisplay_r = 0,          // columns 0 - 10
+         prevColDisplay_r;  
 
-reg[5:0] scroll_x_count_r = 0, scroll_x_count_prev_r = 0;
-
-
-
-wire shift_fwd, shift_rvs;
-
+reg[5:0] scroll_x_count_r = 0,          // count of how many pixels the display has shifted - rolls over after 63 - scroll_x_increment
+         scroll_x_count_prev_r = 0;
 
 wire map_region_w;
 
@@ -686,9 +661,10 @@ assign bg_tile_addr_w = {bg_y_pixel_w, bg_x_pixel_w};                           
 // BACKGROUND TILE ROM
 // rom output is asynchronous, updates immediately when input address is changed
 bg_rom MR3 (.clk_i(clk_i), .addr(bg_tile_addr_w), .color_o(bg_tile_color_w));
+
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
-//------------------------------------------------ 
+
 assign map_region_w = disp_active_i && (py_i > (LEVEL3 - 1)) ? 1 : 0;
 assign map_disp_active = (map_region_w || bg_region_w);
 

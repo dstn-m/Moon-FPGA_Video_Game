@@ -32,7 +32,7 @@ module MoonGamePlayerEngine #(
     input [10:0] pix_x, pix_y, 
     input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
     output [9:0]player_x_o, player_y_o,
-	output character_active_o, char_body,
+	output character_active_o, char_body, grounded_o,
     output [11:0] color_o
 	
     );
@@ -65,6 +65,7 @@ reg walking = 0;
 reg [10:0] tmp_ground = MAX_Y_CNT, 
            ground_r   = MAX_Y_CNT;
 reg grounded_r;
+assign grounded_o = grounded_r;
 ///////////////////////////////////
 wire    char_active, char_body_w, char_disp, 
         leg_active, leg_disp;
