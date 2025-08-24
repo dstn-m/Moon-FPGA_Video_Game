@@ -186,10 +186,10 @@ always@(*) begin
         color_r = (collision_right_w) ? WHITE : RED;
     end  
     else if (px_i > 2 && px_i < 6 && py_i >12 && py_i < 16) begin 
-        color_r = (test_w[LFT_DN_MEM] == TRUE) ? WHITE : RED;
+        color_r = (test_w[1] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >12 && py_i < 16) begin 
-        color_r = (test_w[RT_DN_MEM] == TRUE) ? WHITE : RED;
+        color_r = (test_w[0] == TRUE) ? WHITE : RED;
     end 
     //
     else if (px_i > 2 && px_i < 6 && py_i >24 && py_i < 28) begin 

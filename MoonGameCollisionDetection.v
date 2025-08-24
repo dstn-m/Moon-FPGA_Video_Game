@@ -114,30 +114,30 @@ reg [1:0]o_right_r,
 wire [3:0]  barrier_left_w, 
             barrier_right_w;
      
-assign barrier_left_w[3]  = (mapDataRAM_w[col_left_r][31:24]  == LEFT_CORNER_O)  || 
-                            (mapDataRAM_w[col_left_r][31:24]  == LEFT_EDGE_O)    ||
-                            (mapDataRAM_w[col_left_r][31:24]  == HILL_O);        
-assign barrier_left_w[2]  = (mapDataRAM_w[col_left_r][23:16]  == LEFT_CORNER_O)  ||
-                            (mapDataRAM_w[col_left_r][23:16]  == LEFT_EDGE_O)    ||
-                            (mapDataRAM_w[col_left_r][23:16]  == HILL_O);        
-assign barrier_left_w[1]  = (mapDataRAM_w[col_left_r][15:8]   == LEFT_CORNER_O)  ||
-                            (mapDataRAM_w[col_left_r][15:8]   == LEFT_EDGE_O)    ||
-                            (mapDataRAM_w[col_left_r][15:8]   == HILL_O);        
-assign barrier_left_w[0]  = (mapDataRAM_w[col_left_r][7:0]    == LEFT_CORNER_O)  ||
-                            (mapDataRAM_w[col_left_r][7:0]    == LEFT_EDGE_O)    ||
+assign barrier_left_w[3]  = (mapDataRAM_w[col_left_r][31:24]  == RIGHT_CORNER_O) || 
+                            (mapDataRAM_w[col_left_r][31:24]  == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][31:24]  == HILL_O);    
+assign barrier_left_w[2]  = (mapDataRAM_w[col_left_r][23:16]  == RIGHT_CORNER_O) ||
+                            (mapDataRAM_w[col_left_r][23:16]  == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][23:16]  == HILL_O);
+assign barrier_left_w[1]  = (mapDataRAM_w[col_left_r][15:8]   == RIGHT_CORNER_O) ||
+                            (mapDataRAM_w[col_left_r][15:8]   == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][15:8]   == HILL_O);
+assign barrier_left_w[0]  = (mapDataRAM_w[col_left_r][7:0]    == RIGHT_CORNER_O) ||
+                            (mapDataRAM_w[col_left_r][7:0]    == RIGHT_EDGE_O)   ||
                             (mapDataRAM_w[col_left_r][7:0]    == HILL_O);
 
-assign barrier_right_w[3] = (mapDataRAM_w[col_right_r][31:24] == LEFT_CORNER_O) || 
-                            (mapDataRAM_w[col_right_r][31:24] == LEFT_EDGE_O)   ||
-                            (mapDataRAM_w[col_right_r][31:24] == HILL_O);    
-assign barrier_right_w[2] = (mapDataRAM_w[col_right_r][23:16] == LEFT_CORNER_O) ||
-                            (mapDataRAM_w[col_right_r][23:16] == LEFT_EDGE_O)   ||
-                            (mapDataRAM_w[col_right_r][23:16] == HILL_O);
-assign barrier_right_w[1] = (mapDataRAM_w[col_right_r][15:8]  == LEFT_CORNER_O) ||
-                            (mapDataRAM_w[col_right_r][15:8]  == LEFT_EDGE_O)   ||
-                            (mapDataRAM_w[col_right_r][15:8]  == HILL_O);
-assign barrier_right_w[0] = (mapDataRAM_w[col_right_r][7:0]   == LEFT_CORNER_O) ||
-                            (mapDataRAM_w[col_right_r][7:0]   == LEFT_EDGE_O)   ||
+assign barrier_right_w[3] = (mapDataRAM_w[col_right_r][31:24] == LEFT_CORNER_O)  || 
+                            (mapDataRAM_w[col_right_r][31:24] == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][31:24] == HILL_O);        
+assign barrier_right_w[2] = (mapDataRAM_w[col_right_r][23:16] == LEFT_CORNER_O)  ||
+                            (mapDataRAM_w[col_right_r][23:16] == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][23:16] == HILL_O);        
+assign barrier_right_w[1] = (mapDataRAM_w[col_right_r][15:8]  == LEFT_CORNER_O)  ||
+                            (mapDataRAM_w[col_right_r][15:8]  == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][15:8]  == HILL_O);        
+assign barrier_right_w[0] = (mapDataRAM_w[col_right_r][7:0]   == LEFT_CORNER_O)  ||
+                            (mapDataRAM_w[col_right_r][7:0]   == LEFT_EDGE_O)    ||
                             (mapDataRAM_w[col_right_r][7:0]   == HILL_O);
    
 
@@ -160,8 +160,12 @@ always @ (posedge clk_i) begin
         surfacesActiveLeft_r    <= 0;
     end
     else begin
+            // DEBUG
+        barrier_object_r[1] <= barrier_o_left_r;             
+        barrier_object_r[0] <= barrier_o_right_r;     
         // get columns during first last row of display
-        if ((px_i == player_x_i + 6) && (py_i == 0)) begin
+        if (((rvs_i && (px_i == player_x_i + 58)) ||
+            (px_i == player_x_i + 6)) && (py_i == 0)) begin
             player_col_r            <= currColDisplay_i;
             col_left_r              <= currColDisplay_i - 1;
             col_right_r             <= currColDisplay_i + 1;            
@@ -603,7 +607,7 @@ always @ (posedge clk_i) begin
            (barrier_o_right_r == TRUE)) begin
             collision_right_r <= TRUE;
         end 
-        if ((px_i == player_x_i) &&
+        if ((px_i == player_x_i + PLAYER_FRONT_OFFSET) &&
            (player_active_i == TRUE) &&
            (currColDisplay_i == col_left_r) &&
            (barrier_o_left_r == TRUE)) begin

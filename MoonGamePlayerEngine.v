@@ -94,7 +94,10 @@ wire[7:0] leg_offset;
 wire[11:0] leg_addr;
 wire [11:0] leg_color;
 
-wire [10:0] foot_x_b, foot_x_f;
+wire [10:0] foot_x_b, foot_x_f,
+            foot_x_start_w, foot_x_stop_w;
+assign foot_x_start_w = (rvs) ?  foot_x_f : foot_x_b;
+assign foot_x_stop_w =  (rvs) ?  foot_x_b : foot_x_f;         
 ///////////////////////////////////
 reg[2:0] charstate_Curr, charstate_Next;
 
@@ -141,12 +144,13 @@ always @ (posedge clk_i) begin
             case(charstate_Curr) 
                 state_LEVEL : begin      
                     //chary <= CHAR_Y_START;	
-                    if(jump) begin
-                        charstate_Next <= state_JUMPING;
-                    end
-                    else if (grounded_r == 0) begin
+                    if (grounded_r == FALSE) begin
                         charstate_Next <= state_FALLING;
                     end
+                    else if(grounded_r && jump) begin
+                        charstate_Next <= state_JUMPING;
+                    end
+
                     else
                         charstate_Next <= state_LEVEL;				
                 end
@@ -208,11 +212,11 @@ always @ (posedge clk_i) begin
     if(rst_i) begin 
         ground_r <= MAX_Y_CNT;
         tmp_ground <= MAX_Y_CNT;
-        grounded_r <= 0;
+        grounded_r <= FALSE;
     end 
     else begin 
         ///////////////////////////////////
-        if ((pix_y == foot_y) && (pix_x >= foot_x_b) && (pix_x < foot_x_f)) begin
+        if ((pix_y == foot_y) && (pix_x >= foot_x_start_w) && (pix_x < foot_x_stop_w)) begin
             ///////////////////////////////////
             if (foot_y <= LEVEL3) begin
                 tmp_ground <=   (surfaceActive_i[3] == 1) ? LEVEL3 :
@@ -289,7 +293,8 @@ assign fall_increment = (charstate_Curr == state_FALLING) && (dy_counter == 32)?
 ///////////////////////////////////
 // PLAYER BODY COORDINATES
 ///////////////////////////////////
-assign char_col 	= 	pix_x - charx; //(char_active && rvs) ? body_dir - (pix_x - charx) :
+assign charx_w = (rvs) ? charx - 25 : CHAR_X_START;  // keep torso in same position when reversed
+assign char_col 	= 	pix_x - charx_w; //(char_active && rvs) ? body_dir - (pix_x - charx) :
                                                      
 assign char_row 	= pix_y - chary + char_offset;
  
@@ -298,7 +303,7 @@ assign char_body    = char_body_w;
 //assign jump_pulse 	= jump & ~jump_prev;
 
 assign char_offset = !grounded_r ? CHAR_H : 0;
-assign char_active 	= ((pix_x >= charx) && (pix_x < (charx + WIDTH)) &&
+assign char_active 	= ((pix_x >= charx_w) && (pix_x < (charx_w + WIDTH)) &&
                        (pix_y >= chary) && (pix_y < (chary + CHAR_H)));
 assign char_disp 	= char_active && (char_color != GRN); 
 
@@ -308,8 +313,8 @@ assign char_addr = rvs ? {char_row, ~char_col} :
 ///////////////////////////////////
 // PLAYER LEG COORDINATES
 ///////////////////////////////////
-assign legx = (rvs) ? CHAR_X_START + LEG_DX + LEG_RVS : 
-                      CHAR_X_START + LEG_DX;
+assign legx = (rvs) ? charx_w + LEG_DX + LEG_RVS : 
+                      charx_w + LEG_DX;
 assign legy = chary + 39;
 					   
 assign leg_col 		= pix_x - legx;
@@ -331,15 +336,15 @@ assign leg_addr  = rvs ? {leg_row, ~leg_col} :
 ///////////////////////////////////
 // PLAYER FEET COORDINATES
 ///////////////////////////////////
-assign foot_x_b =  rvs ? legx - 24  : legx + 6;
-assign foot_x_f =  rvs ? legx - 6   : legx + 24;
+assign foot_x_b =  rvs ? legx + 26  : legx + 6;
+assign foot_x_f =  rvs ? legx + 8   : legx + 24;
 
 assign foot_y   =  legy + 21;	
 ///////////////////////////////////
 ///////////////////////////////////
 assign character_active_o = char_disp || leg_disp;
 
-assign player_x_o = charx;
+assign player_x_o = charx_w;
 assign player_y_o = chary;
 	
 assign color_o 		= char_disp  ? char_color :
