@@ -26,12 +26,12 @@ module MoonGame_TopModule #(
     (
     input clk_i, rst_i, BTNR_i, BTNL_i, BTNU_i, BTNC_i,
     output hsync_o, vsync_o,
-    output audioPWM_o, audioPWM_n_o,
+    output audioPWM_o, //audioPWM_n_o,
     output [3:0] red_o, grn_o, blu_o 
     );
     
 // clocks 
-wire clk_25MHz, clk_1k_w, clk_char_o;
+wire clk_25MHz, en_1kHz_w, clk_char_o;
 // buttons
 wire fwd_w, rvs_w, jump_w, mid_w, scrn_refresh_w, char_active_w, char_body_w;  
 // VGA wires
@@ -48,11 +48,11 @@ wire clk_buf_w;
 //       7 Series
 // Xilinx HDL Language Template, version 2025.1 
 IBUF #(
-   .IBUF_LOW_PWR("TRUE"),  // Low power (TRUE) vs. performance (FALSE) setting for referenced I/O standards
-   .IOSTANDARD("DEFAULT")  // Specify the input I/O standard
+   .IBUF_LOW_PWR("TRUE"),   // Low power (TRUE) vs. performance (FALSE) setting for referenced I/O standards
+   .IOSTANDARD("DEFAULT")   // Specify the input I/O standard
 ) IBUF_inst (
-   .O(clk_buf_w),     // Buffer output
-   .I(clk_i)      // Buffer input (connect directly to top-level port)
+   .O(clk_buf_w),           // Buffer output
+   .I(clk_i)                // Buffer input (connect directly to top-level port)
 ); 
 /////////////////////////////////// 
 //- VGA CONTROLLER -//    
@@ -74,13 +74,13 @@ vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_i), .hsync_o(hsync_o), .vsync_
     // Clock in ports
     .clk_in1(clk_buf_w));       // input clk_in1
 
-MoonGameClocks GC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .clk_1k_o(clk_1k_w));// .clk_scroll_o(clk_char_o)); 
+MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_i), .en_1kHz_o(en_1kHz_w));// .clk_scroll_o(clk_char_o)); 
 ///////////////////////////////////
 //- GAME ENGINE -//
 // controls game states, contains graphics controller, text controller
 // inputs: 25MHz & 1kHz clks, rst, x/y pixel, disp active signal, user buttons
 // outputs: game states, color from graphics controller
-MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .clk1kHz_i(clk_1k_w), .rst_i(rst_i), 
+MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(rst_i), 
                         .px_i(px_w), .py_i(py_w),
                         .screenRefresh_i(screenRefresh_w),
                         .fwd_i(fwd_w), .rvs_i(rvs_w), .jump_i(jump_w), .mid_i(mid_w),
@@ -90,7 +90,7 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .clk1kHz
 // debounces BASYS3 user buttons
 // inputs: clk, buttons
 // outputs: debounced signals
-PlayerControls PC(.clk_i(clk_25MHz), .en_i(clk_1k_w), .rst_i(rst_i), 
+PlayerControls PC(.clk_i(clk_buf_w), .en_i(en_1kHz_w), .rst_i(rst_i), 
                   .btnr_i(BTNR_i), .btnl_i(BTNL_i), .btnt_i(BTNU_i), .btnm_i(BTNC_i),
                   .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w));
                   

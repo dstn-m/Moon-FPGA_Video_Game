@@ -24,7 +24,7 @@ module MoonGameController #(
                             `include "MoonGameParams.v"
                             )
     (
-    input clkMain_i, clk100MHz_i, clk1kHz_i, rst_i, 
+    input clkMain_i, clk100MHz_i, rst_i, 
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
     input screenRefresh_i, disp_active_i,
@@ -70,6 +70,7 @@ GraphicsController GC (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i(rst_
 //////////////////////////////////////////////////////////////////////////////////
 // GAME STATE MACHINE
 //////////////////////////////////////////////////////////////////////////////////
+// latch pixel counters in with 100 MHz clock 
 always@(posedge clk100MHz_i) begin
     px_r <= px_i;
     py_r <= py_i;

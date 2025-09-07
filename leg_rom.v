@@ -25,15 +25,16 @@ module leg_rom(
     input [11:0] addr,
     output reg [11:0] color_o
     );
-/*
+(* rom_style = "block" *)
+
 reg[11:0] addr_in;
 
 always @ (posedge clk_i) begin
     addr_in <= addr;            // latch in current address
 end    
-*/    
+   
 always @*
-    case(addr)
+    case(addr_in)
 		12'd0: color_o = 12'b000011110000;
 		12'd1: color_o = 12'b000000000000;
 		12'd2: color_o = 12'b000000000000;

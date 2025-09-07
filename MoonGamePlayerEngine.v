@@ -27,7 +27,7 @@ module MoonGamePlayerEngine #(
                               )
     (
     input clk_i, rst_i,
-    input disp_active, scrn_refresh, jump, fwd, rvs, 
+    input frameRefresh_i, jump, fwd_i, rvs_i, fire_i,
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
     //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
@@ -53,6 +53,9 @@ localparam CHAR_Y_START = 0;//291;
 localparam state_LEVEL 	 = 2'b00;
 localparam state_JUMPING = 2'b01;
 localparam state_FALLING = 2'b10;
+
+localparam DIR_FWD  = 1,
+           DIR_RVS  = 0;
 //////////////////////////////////////////////////////////////////////////////////
 reg jump_prev;
 wire jump_pulse;
@@ -96,11 +99,27 @@ wire [11:0] leg_color;
 
 wire [10:0] foot_x_b, foot_x_f,
             foot_x_start_w, foot_x_stop_w;
-assign foot_x_start_w = (rvs) ?  foot_x_f : foot_x_b;
-assign foot_x_stop_w =  (rvs) ?  foot_x_b : foot_x_f;         
+///////////////////////////////////
+localparam  WEAPON_IDLE     = 2'b00,
+            WEAPON_FIRING   = 2'b01,
+            WEAPON_RECOIL   = 2'b10;
+localparam FLASH_X_OFFSET = 54,
+           FLASH_Y_OFFSET = 17;
+           
+reg [1:0] weapon_st_r = WEAPON_IDLE;      
+reg [2:0] flash_seq_timer_r = 0;      
+                 
+wire[9:0] flash_x_w, flash_y_w;
+wire[3:0] flash_col_w, flash_row_w;
+wire[8:0] flash_addr_w;
+
+wire [11:0] flash_color;   
+reg[11:0] flash_color_r = 0;   
+
+wire flash_active_w;   
 ///////////////////////////////////
 reg[2:0] charstate_Curr, charstate_Next;
-
+reg player_dir = DIR_FWD;
 
 ///////////////////////////////////
 ///////////////////////////////////
@@ -142,7 +161,16 @@ always @ (posedge clk_i) begin
     end
     else begin
 		jump_prev <= jump;
-		if(scrn_refresh == 1) begin
+        
+        // DETERMINE NEXT SPRITE ACTIONS WHEN FRAME IS REFRESHED
+		if(frameRefresh_i == TRUE) begin
+            if(fwd_i && !rvs_i)
+                player_dir <= DIR_FWD;
+            else if (!fwd_i && rvs_i) 
+                player_dir <= DIR_RVS;
+            else 
+                player_dir <= player_dir;
+                
             case(charstate_Curr) 
                 state_LEVEL : begin      
                     //chary <= CHAR_Y_START;	
@@ -210,15 +238,78 @@ end
 // determine the highest point under the player foot 
 // to assign the 'ground' height
 //////////////////////////////////////////////////////////////////////
+localparam GROUNDING_IDLE   = 2'b00,
+           GROUNDING_CHECK  = 2'b01,
+           GROUNDING_SET    = 2'b10;
+reg [1:0] grounding_state_r = GROUNDING_IDLE;
+           
 always @ (posedge clk_i) begin 
     if(rst_i) begin 
-        ground_r <= MAX_Y_CNT;
-        tmp_ground <= MAX_Y_CNT;
-        grounded_r <= FALSE;
+        grounding_state_r   <= GROUNDING_IDLE;
+        ground_r            <= MAX_Y_CNT;
+        tmp_ground          <= MAX_Y_CNT;
+        grounded_r          <= FALSE;
     end 
     else begin 
         ///////////////////////////////////
-        if ((pix_y == foot_y) && (pix_x >= foot_x_start_w) && (pix_x < foot_x_stop_w)) begin
+        case (grounding_state_r)        
+            GROUNDING_IDLE : begin 
+                grounding_state_r <= ((pix_y == foot_y) && (pix_x == foot_x_start_w - 1)) ? GROUNDING_CHECK : GROUNDING_IDLE;  
+            end
+            
+            GROUNDING_CHECK : begin 
+                ///////////////////////////////////
+                if (foot_y <= LEVEL3) begin
+                    tmp_ground <=   (surfaceActive_i[3] == 1) ? LEVEL3 :
+                                    (surfaceActive_i[2] == 1) ? LEVEL2 :
+                                    (surfaceActive_i[1] == 1) ? LEVEL1 :
+                                    (surfaceActive_i[0] == 1) ? LEVEL0 :
+                                    MAX_Y_CNT;
+                end
+                else if (foot_y <= LEVEL2) begin   
+                    tmp_ground <=   (surfaceActive_i[2] == 1) ? LEVEL2 :
+                                    (surfaceActive_i[1] == 1) ? LEVEL1 :
+                                    (surfaceActive_i[0] == 1) ? LEVEL0 :
+                                    MAX_Y_CNT; 
+                end
+                else if (foot_y <= LEVEL1) begin   
+                    tmp_ground <=   (surfaceActive_i[1] == 1) ? LEVEL1 :
+                                    (surfaceActive_i[0] == 1) ? LEVEL0 :
+                                    MAX_Y_CNT; 
+                end
+                else if (foot_y <= LEVEL0) begin   
+                    tmp_ground <=   (surfaceActive_i[0] == 1) ? LEVEL0 :
+                                    MAX_Y_CNT;                 
+                end
+                else begin 
+                    tmp_ground <=   MAX_Y_CNT;                 
+                end
+                ///////////////////////////////////
+                // get highest ground point underneath the player foot 
+                if (pix_x == foot_x_start_w) begin 
+                    ground_r <= tmp_ground;
+                end
+                else if (tmp_ground < ground_r) begin 
+                    ground_r <= tmp_ground;
+                end
+                else 
+                    ground_r <= ground_r; 
+                /////////////////////////////////// 
+                grounding_state_r <= (pix_x == foot_x_stop_w) ? GROUNDING_SET : GROUNDING_CHECK;            
+            end 
+            GROUNDING_SET : begin
+                tmp_ground          <=   ground_r; 
+                grounding_state_r   <= GROUNDING_IDLE;
+                grounded_r          <= (foot_y == ground_r) ? TRUE : FALSE;            
+            end 
+            default : begin 
+                grounding_state_r <= GROUNDING_IDLE;
+                grounded_r <= FALSE;
+            end 
+        endcase     
+end             
+/*        
+        if ((pix_y == foot_y) && (pix_x >= foot_x_start_w) && (pix_x <= foot_x_stop_w)) begin
             ///////////////////////////////////
             if (foot_y <= LEVEL3) begin
                 tmp_ground <=   (surfaceActive_i[3] == 1) ? LEVEL3 :
@@ -246,10 +337,11 @@ always @ (posedge clk_i) begin
                 tmp_ground <=   MAX_Y_CNT;                 
             end
             ///////////////////////////////////
-            if (pix_x == foot_x_b) begin 
+            // get highest ground point underneath the player foot 
+            if (pix_x == foot_x_start_w) begin 
                 ground_r <= tmp_ground;
             end
-            else if (tmp_ground <= ground_r) begin 
+            else if (tmp_ground < ground_r) begin 
                 ground_r <= tmp_ground;
             end
             else 
@@ -257,10 +349,10 @@ always @ (posedge clk_i) begin
             ///////////////////////////////////            
         end
         ///////////////////////////////////
-        if(scrn_refresh == 1) begin 
-            grounded_r <= (foot_y == ground_r) ? 1 : 0;
+        if(frameRefresh_i == 1) begin 
+            grounded_r <= (foot_y == ground_r) ? TRUE : FALSE;
         end     
-                   
+*/                   
     end 
 
 //////////////////////////////////////////////////////////////////////
@@ -271,9 +363,9 @@ always @ (posedge clk_i) begin
         walking <= 0;
     end 
     else begin 
-        if(fwd || rvs) begin
+        if(fwd_i || rvs_i) begin
             walking <= 1;
-            if(scrn_refresh) begin
+            if(frameRefresh_i) begin
                 walk_counter <= walk_counter + 1'b1;
             end
         end    
@@ -283,6 +375,53 @@ always @ (posedge clk_i) begin
         end    
     end        
 end
+//////////////////////////////////////////////////////////////////////
+// animate muzzle flash
+
+always @ (posedge clk_i) begin
+    if(rst_i) begin 
+        weapon_st_r       <= WEAPON_IDLE;
+        flash_seq_timer_r <= 0;
+    end 
+    else begin 
+        case(weapon_st_r)
+            WEAPON_IDLE : begin
+                flash_seq_timer_r <= 0;
+                if (fire_i) 
+                    weapon_st_r <= WEAPON_FIRING;
+                else
+                    weapon_st_r <= WEAPON_IDLE;   
+            end 
+            WEAPON_FIRING : begin 
+                //flash_color_r <= flash_color + flash_color_r;
+                if(frameRefresh_i) begin
+                    flash_seq_timer_r <= flash_seq_timer_r + 1;
+                    if(&flash_seq_timer_r) 
+                        weapon_st_r <= WEAPON_RECOIL;     
+                    else 
+                        weapon_st_r <= WEAPON_FIRING;                    
+                end 
+            end
+            WEAPON_RECOIL : begin 
+                if(frameRefresh_i) begin
+                    flash_seq_timer_r <= flash_seq_timer_r + 1;
+                    if(flash_seq_timer_r[1]) begin 
+                        flash_seq_timer_r <= 0;
+                        weapon_st_r <= WEAPON_IDLE;   
+                    end 
+                    else 
+                        weapon_st_r <= WEAPON_RECOIL;                    
+                end             
+            end 
+            default : begin 
+                weapon_st_r       <= WEAPON_IDLE;
+                flash_seq_timer_r <= 0;  
+            end 
+        endcase 
+    end 
+end     
+
+flash_rom FLASH_ROM_1 (.clk_i(clk_i), .addr(flash_addr_w), .color_o(flash_color));         
 
 //////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////
@@ -295,8 +434,8 @@ assign fall_increment = (charstate_Curr == state_FALLING) && (dy_counter == 32)?
 ///////////////////////////////////
 // PLAYER BODY COORDINATES
 ///////////////////////////////////
-assign charx_w = (rvs) ? charx - 25 : CHAR_X_START;  // keep torso in same position when reversed
-assign char_col 	= 	pix_x - charx_w; //(char_active && rvs) ? body_dir - (pix_x - charx) :
+assign charx_w = (player_dir == DIR_RVS) ? charx - 25 : CHAR_X_START;  // keep torso in same position when reversed
+assign char_col 	= 	pix_x - charx_w; //(char_active && rvs_i) ? body_dir - (pix_x - charx) :
                                                      
 assign char_row 	= pix_y - chary + char_offset;
  
@@ -304,19 +443,22 @@ assign char_body_w  = char_disp && (char_col <= PLAYER_FRONT_OFFSET);       // m
 assign char_body    = char_body_w;
 //assign jump_pulse 	= jump & ~jump_prev;
 
-assign char_offset = !grounded_r ? CHAR_H : 0;
+assign char_offset = weapon_st_r == WEAPON_FIRING ? 0 :
+                     weapon_st_r == WEAPON_RECOIL ? CHAR_H :
+                     grounded_r                   ? 0 : CHAR_H;
+                       // !grounded_r ? CHAR_H : 0;
 assign char_active 	= ((pix_x >= charx_w) && (pix_x < (charx_w + WIDTH)) &&
                        (pix_y >= chary) && (pix_y < (chary + CHAR_H)));
 assign char_disp 	= char_active && (char_color != GRN); 
 
-assign char_addr = rvs ? {char_row, ~char_col} :
-                         {char_row, char_col};
+assign char_addr = (player_dir == DIR_RVS) ? {char_row, ~char_col} :
+                                             {char_row, char_col};
 
 ///////////////////////////////////
 // PLAYER LEG COORDINATES
 ///////////////////////////////////
-assign legx = (rvs) ? charx_w + LEG_DX + LEG_RVS : 
-                      charx_w + LEG_DX;
+assign legx = (player_dir == DIR_RVS) ? charx_w + LEG_DX + LEG_RVS : 
+                             charx_w + LEG_DX;
 assign legy = chary + 39;
 					   
 assign leg_col 		= pix_x - legx;
@@ -332,24 +474,44 @@ assign leg_active 	= ((pix_x >= legx) && (pix_x < (legx + LEG_W)) && // LEG_W +1
                        (pix_y >= legy) && (pix_y < (legy + LEG_H)));
 assign leg_disp 	= leg_active && (leg_color != GRN); 
 
-assign leg_addr  = rvs ? {leg_row, ~leg_col} :
-                         {leg_row, leg_col};
+assign leg_addr  = (player_dir == DIR_RVS) ? {leg_row, ~leg_col} :
+                                             {leg_row, leg_col};
                          
 ///////////////////////////////////
 // PLAYER FEET COORDINATES
 ///////////////////////////////////
-assign foot_x_b =  rvs ? legx + 26  : legx + 6;
-assign foot_x_f =  rvs ? legx + 8   : legx + 24;
+assign foot_x_b =  (player_dir == DIR_RVS) ? legx + 26  : legx + 6;
+assign foot_x_f =  (player_dir == DIR_RVS) ? legx + 8   : legx + 24;
 
 assign foot_y   =  legy + 21;	
+
+assign foot_x_start_w = (player_dir == DIR_RVS) ?  foot_x_f : foot_x_b;
+assign foot_x_stop_w =  (player_dir == DIR_RVS) ?  foot_x_b : foot_x_f; 
+
 ///////////////////////////////////
+// MUZZLE FLASH
+assign flash_x_w = (player_dir == DIR_RVS) ? (charx_w - 7) : (charx_w + FLASH_X_OFFSET);
+assign flash_y_w = chary + FLASH_Y_OFFSET;
+
+assign flash_col_w = pix_x - flash_x_w;
+assign flash_row_w = pix_y - flash_y_w;
+
+assign flash_active_w = (weapon_st_r == WEAPON_FIRING) &&
+                        ((pix_x >= flash_x_w) && (pix_x < (flash_x_w + 16)) &&
+                         (pix_y >= flash_y_w) && (pix_y < (flash_y_w + 16))) &&
+                         (flash_color != GRN);
+                         
+assign flash_addr_w = (player_dir == DIR_RVS) ? {flash_row_w, ~flash_col_w} :
+                                                {flash_row_w, flash_col_w};
+
 ///////////////////////////////////
-assign character_active_o = char_disp || leg_disp;
+assign character_active_o = char_disp || leg_disp || flash_active_w;
 
 assign player_x_o = charx_w;
 assign player_y_o = chary;
 	
-assign color_o 		= char_disp  ? char_color :
+assign color_o 		= flash_active_w ? flash_color :
+                      char_disp  ? char_color :
 				      leg_disp   ? leg_color  :
 				      GRN;
 	
