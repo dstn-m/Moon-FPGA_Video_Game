@@ -21,7 +21,7 @@ module GraphicsController #(
                             `include "MoonGameParams.v"
                             )
 (
-    input clk_i, rst_i,
+    input clk_i, clk100MHz_i, rst_i,
     input [10:0] px_i, py_i, 
     input fwd_i, rvs_i, jump_i, mid_i,
     input disp_active_i, screenRefresh_i,
@@ -132,7 +132,7 @@ wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 wire[3:0] test_w, col_wire;
 wire[7:0] obj_wire;
 MoonGameMapEngine MGME
-               (.clk_i(clk_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
                 .px_i(px_i), .py_i(py_i), 
                 .collision_right_i(collision_right_w), .collision_left_i(collision_left_w),
                 .map_disp_active(map_active_w), 
@@ -144,7 +144,7 @@ MoonGameMapEngine MGME
 MoonGamePlayerEngine MGPE
                (.clk_i(clk_i), .rst_i(rst_i), .disp_active(disp_active_i), .fwd(fwd_i), .rvs(rvs_i), .jump(jump_i),
                 .surfaceActive_i(surfaceActive_w),
-                .mapDataRAM_i(mapDataRAM_w),
+                //.mapDataRAM_i(mapDataRAM_w),
                 .scrn_refresh(screenRefresh_i), 
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
                 .char_body(char_body_w), .grounded_o(grounded_w),

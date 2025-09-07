@@ -24,7 +24,7 @@ module MoonGameController #(
                             `include "MoonGameParams.v"
                             )
     (
-    input clkMain_i, clk1kHz_i, rst_i, 
+    input clkMain_i, clk100MHz_i, clk1kHz_i, rst_i, 
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
     input screenRefresh_i, disp_active_i,
@@ -50,13 +50,14 @@ reg [1:0] playerHealthCurr_r = INIT_HEALTH,
 wire [MG_STATEBITS-1:0] mgState_w;
 wire [1:0] playerHealthCurr_w;
 wire rvs_en_w, fwd_en_w;
+reg[10:0] px_r, py_r;
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
 
 // graphics engine
-GraphicsController GC (.clk_i(clkMain_i), .rst_i(rst_i), 
-                       .px_i(px_i), .py_i(py_i),
+GraphicsController GC (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i(rst_i), 
+                       .px_i(px_r), .py_i(py_r),
                        .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
                        .screenRefresh_i(screenRefresh_i),
                        .disp_active_i(disp_active_i),
@@ -69,6 +70,10 @@ GraphicsController GC (.clk_i(clkMain_i), .rst_i(rst_i),
 //////////////////////////////////////////////////////////////////////////////////
 // GAME STATE MACHINE
 //////////////////////////////////////////////////////////////////////////////////
+always@(posedge clk100MHz_i) begin
+    px_r <= px_i;
+    py_r <= py_i;
+end     
   
 // synchronous next-state assignment
 always@(posedge clkMain_i) begin

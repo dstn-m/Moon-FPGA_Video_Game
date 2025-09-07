@@ -27,14 +27,16 @@ module map_rom #(parameter ADDR_SIZE = 8, MEM_SIZE = 32)
     output reg [MEM_SIZE-1:0] map_mem_data_o
     );
     
-//reg[ADDR_SIZE-1:0] mem_addr;
+(* rom_style = "block" *)
+    
+reg[ADDR_SIZE-1:0] mem_addr;
 
-//always @ (posedge clk_i) begin
-//    mem_addr <= mem_addr_i;            // latch in current address
-//end    
+always @ (posedge clk_i) begin
+    mem_addr <= mem_addr_i;            // latch in current address
+end    
     
 always @*
-    case(mem_addr_i) 
+    case(mem_addr) 
 		6'd0: map_mem_data_o 		= 32'b10000000_11111100_11111100_11111100;
 		6'd1: map_mem_data_o 		= 32'b00100000_00001000_00001000_11111100;
 		6'd2: map_mem_data_o 		= 32'b00000000_00000000_00000000_10000000;

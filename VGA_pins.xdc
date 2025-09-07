@@ -1,5 +1,10 @@
+set_property CFGBVS VCCO [current_design]
+set_property CONFIG_VOLTAGE 3.3 [current_design]
+
 set_property PACKAGE_PIN W5 [get_ports clk_i]
 set_property IOSTANDARD LVCMOS33 [get_ports clk_i]
+create_clock -name clk_i -period 10 [get_ports clk_i]
+
 set_property PACKAGE_PIN U17 [get_ports rst_i]
 set_property IOSTANDARD LVCMOS33 [get_ports rst_i]
 set_property PACKAGE_PIN T17 [get_ports BTNR_i] 

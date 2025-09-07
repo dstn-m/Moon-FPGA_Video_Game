@@ -9,7 +9,9 @@
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
-// Description: Game map information is stored in 32 bit words where each word represents 
+// Description: Runs on 100 MHz clock.
+//
+//              Game map information is stored in 32 bit words where each word represents 
 //              a 'map column' 64 pixels wide, split into 4 levels, each 64 pixels high.
 //              Using this scheme, each 8 bit byte of the word is used to represent a 
 //              64x64 pixel Object to be drawn on the screen. This is further divided into 
@@ -55,7 +57,14 @@ module MoonGameMapEngine #(
 // local parameters 
 localparam SCROLL_X_INCR= 2;    // number of pixels to increment per frame when scrolling
 localparam SURFACE_INACT= 8'b00011000;
-
+localparam INIT_WAIT_ST  = 3'b000,
+           DISP_FRAME_ST = 3'b001,
+           SCROLL_INCR_ST= 3'b010,
+           MEM_INC_ST    = 3'b011,
+           LOAD_RAM_ST   = 3'b100,
+           EOF_WAIT_ST   = 3'b101;
+reg [2:0] frame_st_r = INIT_WAIT_ST, 
+          frameNext_st_r;
 //////////////////////////////////////////////////////////////////////////////////
 // object tile 'addresses' -> set to true when 
 // tile of object is active. Each of these 'tiles' represents
@@ -72,8 +81,9 @@ localparam SURFACE_INACT= 8'b00011000;
 //      | 12 | 13 | 14 | 15 |
 //      ---------------------
 
-
-reg[5:0]  map_col_x_cnt = 0;                    // 0 - 63
+wire [5:0] map_col_x_cnt;
+reg[5:0]  //map_col_x_cnt = 0,                    // 0 - 63
+          map_col_x_cnt_prev = 0;
 
 wire[10:0] py_offset_w;                         // use py_i to generate row coordinates, offset by LEVEL3 pixels
 assign py_offset_w = py_i - LEVEL3;
@@ -128,14 +138,19 @@ reg[2:0] gamestate_Curr, gamestate_Next;
 //////////////////////////////////////////////////////////////////////////////////
 // tile display 
 wire[11:0]map_tile_color, bg_tile_color_w; 
+reg[11:0] map_tile_color_r,
+          map_tile_color_prev_r;
+
+reg screenRefreshPrev_r;
+wire endOfFrame_w;
 
 wire gnd_upper, gnd_lower, corner_left, corner_right, edge_left, edge_right, dbl_lvl, wall_tile;
 
 wire endOfDisplayRow_w, map_end, mem_addr_shift_r, mem_addr_shift_l, map_active;
 wire fwd_w, fwd_en, rvs_w, rvs_en;   
 
-assign fwd_w = fwd_i && fwd_en ? 1 : 0;
-assign rvs_w = rvs_i && rvs_en ? 1 : 0;  
+assign fwd_w = !rvs_i && fwd_i && fwd_en ? 1 : 0;
+assign rvs_w = !fwd_i && rvs_i && rvs_en ? 1 : 0;  
      
 reg scroll_en = 0, scroll_dir = 1, scroll_dir_prev = 1;    // 1 = fwd, 0 = rvs 
 reg wall_collision_fwd = 0, wall_collision_rvs = 0;
@@ -143,10 +158,12 @@ reg wall_collision_fwd = 0, wall_collision_rvs = 0;
 reg[MAP_MEM_SIZE-1:0] scroll_cnt = 0;
         
     // 'x' counters
-reg[3:0] currColDisplay_r = 0,          // columns 0 - 10
+wire[3:0] currColDisplay_r, //= 0,          // columns 0 - 10
          prevColDisplay_r;  
+reg [3:0]colDisplayNext_r;        
 
 reg[5:0] scroll_x_count_r = 0,          // count of how many pixels the display has shifted - rolls over after 63 - scroll_x_increment
+         scroll_x_count_next_r,
          scroll_x_count_prev_r = 0;
 
 wire map_region_w;
@@ -156,6 +173,18 @@ wire map_region_w;
 //-- ROMS --//
 
 //********* 
+localparam  RAM_IDLE    = 4'b0000,
+            RAM_READY   = 4'b0001,
+            RAM_LOADING = 4'b0010,
+            RAM_READ    = 4'b0011,
+            RAM_DONE    = 4'b0100;
+            
+reg[3:0] ramLoadState = RAM_READY, 
+         ramLoadNextState = RAM_READY;
+reg[3:0] loadingAddrOffset_r = 0, 
+         loadingAddrOffsetNext_r;
+
+
 reg [MAPMEM_BITS-1:0] mapDataRAM_r[0:DISPLAY_COLS];
 //wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
 wire[MAPMEM_BITS-1:0] map_ROM_data_w;
@@ -163,26 +192,15 @@ reg [MAPMEM_BITS-1:0] mapRAM_tail_r = 0, mapRAM_head_r = 10;
 
 //reg[MAP_MEM_SIZE-1:0] mapCurrMemAddr_r = 0, mapPrevMemAddr_r; 
 wire[MAP_MEM_SIZE-1:0] mapCurrMemAddr_w;
-assign mapCurrMemAddr_w = mapRAM_tail_r + currColDisplay_r;
+reg [MAP_MEM_SIZE-1:0] mapCurrMemAddr_r;
+assign mapCurrMemAddr_w = mapRAM_tail_r + loadingAddrOffset_r;//colDisplayNext_r;//colDisplayNext_r;//currColDisplay_r;
 
 // pack the output with contents of RAM
 assign mapDataRAM_o = {mapDataRAM_r[10],mapDataRAM_r[9],mapDataRAM_r[8],
-                       mapDataRAM_r[7],mapDataRAM_r[6],mapDataRAM_r[5],
-                       mapDataRAM_r[4],mapDataRAM_r[3],mapDataRAM_r[2],
-                       mapDataRAM_r[1],mapDataRAM_r[0]};
-/*
-assign mapDataRAM_o[(MAPMEM_BITS-1)   :0]               = mapDataRAM_r[0];
-assign mapDataRAM_o[(MAPMEM_BITS*2)-1 :MAPMEM_BITS]     = mapDataRAM_r[1];
-assign mapDataRAM_o[(MAPMEM_BITS*3)-1 :MAPMEM_BITS*2]   = mapDataRAM_r[2];
-assign mapDataRAM_o[(MAPMEM_BITS*4)-1 :MAPMEM_BITS*3]   = mapDataRAM_r[3];
-assign mapDataRAM_o[(MAPMEM_BITS*5)-1 :MAPMEM_BITS*4]   = mapDataRAM_r[4];
-assign mapDataRAM_o[(MAPMEM_BITS*6)-1 :MAPMEM_BITS*5]   = mapDataRAM_r[5];
-assign mapDataRAM_o[(MAPMEM_BITS*7)-1 :MAPMEM_BITS*6]   = mapDataRAM_r[6];
-assign mapDataRAM_o[(MAPMEM_BITS*8)-1 :MAPMEM_BITS*7]   = mapDataRAM_r[7];
-assign mapDataRAM_o[(MAPMEM_BITS*9)-1 :MAPMEM_BITS*8]   = mapDataRAM_r[8];
-assign mapDataRAM_o[(MAPMEM_BITS*10)-1:MAPMEM_BITS*9]   = mapDataRAM_r[9];
-assign mapDataRAM_o[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10]  = mapDataRAM_r[10];
-*/
+                       mapDataRAM_r[7], mapDataRAM_r[6],mapDataRAM_r[5],
+                       mapDataRAM_r[4], mapDataRAM_r[3],mapDataRAM_r[2],
+                       mapDataRAM_r[1], mapDataRAM_r[0]};
+
 // object wires 
 wire[OBJECT_BITS-1:0] currentObject_w;
 
@@ -220,8 +238,7 @@ wire[10:0] tile_addr_w;
 reg[10:0] tile_addr_r = 0;
 reg emptyTile_r = 0;
 ///////////////////////////////////
-// MAP TILE ROM   
-// rom output is asynchronous, updates immediately when input address is changed   
+// MAP TILE ROM     
 gnd_tile_rom MR2 (.clk_i(clk_i), .addr(tile_addr_w), .color_o(map_tile_color));
 ///////////////////////////////////
 // OBJECT CONSTRUCTOR
@@ -406,157 +423,259 @@ assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_r][7:0]    == FLAT_O) ?
 */
 
 //////////////////////////////////////////////////////////////////////////////////
-initial begin
-    gamestate_Curr <= gamestate_START;
-end    
+wire [9:0] disp_col_counter_w;
+assign disp_col_counter_w = px_i[9:0] + scroll_x_count_r;
+assign currColDisplay_r = disp_col_counter_w[9:6];
 
-//------------------------------------------------ 
-//-----------------//
-//-- State Logic --//
-//-----------------//
-/*
-always @ (posedge clk_i) begin 
-    if(rst_i) begin
-        // reload map 
-        gamestate_Next <= gamestate_START;  
-        mapCurrMemAddr_r    <= 0;    
-        scroll_en       <= 0; 
-        scroll_dir      <= 1; 
-        scroll_dir_prev <= 1;
-        scroll_cnt      <= 0;        
-    end
-    else begin
-        mapPrevMemAddr_r <=  mapCurrMemAddr_r;  // latch prev mem address
-        case(gamestate_Curr) 
-            gamestate_START : begin
-                 // buffer state          
-                gamestate_Next <= gamestate_LOAD;          
-            end
-            gamestate_LOAD : begin    
-                // load first ten memory addresses         
-                if (mapCurrMemAddr_r < 10) begin
-                    mapCurrMemAddr_r <= mapCurrMemAddr_r + 1;
-                    gamestate_Next <= gamestate_LOAD;
-                end     
-                else begin
-                    gamestate_Next <= gamestate_LEVEL;
-                end           
-            end
-            gamestate_LEVEL: begin 
-                scroll_en <= 1;               
-                if(mem_addr_shift_r) begin  
-                    scroll_dir_prev <= scroll_dir;
-                    scroll_cnt <= scroll_cnt + 1;
-                    if (scroll_dir == 0) begin
-                        scroll_dir <= 1;
-                        mapCurrMemAddr_r <= mapCurrMemAddr_r + 11;              // transition from reverse to forward, increment mem address by 10
-                    end  
-                    else begin 
-                        mapCurrMemAddr_r <= mapCurrMemAddr_r + 1;               // forward scroll, increment mem address by 1
-                    end 
-                end    
-                else if (mem_addr_shift_l) begin
-                    scroll_dir_prev <= scroll_dir;                
-                    scroll_cnt <= scroll_cnt - 1;
-                    if (scroll_dir == 1) begin
-                        scroll_dir <= 0;
-                        mapCurrMemAddr_r <= mapCurrMemAddr_r - 11;              // transition from forward to reverse, decrement mem address by 10
-                    end 
-                    else begin
-                        mapCurrMemAddr_r <= mapCurrMemAddr_r - 1;               // reverse scrll, decrement mem address by 1
-                    end   
-                end
-                if((mapCurrMemAddr_r == 0) && (scroll_x_count_r== 0)) begin    // start of map reached, reset scrolling parameters to return to forward movement
-                    mapCurrMemAddr_r <= 10;
-                    scroll_dir <= 1;
-                end
-                gamestate_Next <= gamestate_LEVEL;            
-            end 
-            gamestate_BOSS : begin 
-                gamestate_Next <= gamestate_LEVEL;
-            end     
-            default : begin
-                mapCurrMemAddr_r <= 0;                
-                gamestate_Next <= gamestate_LOAD;
-            end            
-        endcase            
-    end
-    gamestate_Curr <= gamestate_Next;
-end
-*/
-//-------------------------//
-//-- Combinatorial Logic --//
-//-------------------------//
-//always @(*) begin
-//    case(gamestate_Curr)       
-//        gamestate_LEVEL : begin 
-//                 
-//        end
-//        default : begin
-//            // do nothing
-//        end
-//    endcase 
-//end
-
-
-//--------------------------// 
-//-- map display counters --// 
-//--------------------------//
-/*
-    // pixel counter 
-        // used to dictate tile pixel address and increment map columns
-always @ (posedge clk_i) begin    
-    if(rst_i) begin
-        // load default values 
-        map_col_x_cnt <= 0;
-    end
-    else begin
-
-        if (map_region_w) begin//(map_disp_active) begin                          // increment while in the ground region             
-            //map_col_x_cnt <= map_col_x_cnt + 1;         // count continues until rollover  
-            map_col_x_cnt <= px_i[5:0] + scroll_x_count_r;
-        end
-        else begin
-            map_col_x_cnt <= scroll_x_count_r;        
-        end
-    end    
-end
-*/
-assign endOfDisplayRow_w = (px_i == MAX_X_CNT + 1 ) ? 1 : 0;
-
+assign map_col_x_cnt = px_i[5:0] + scroll_x_count_r;//(disp_active_i) ? px_i[5:0] + scroll_x_count_r : //map_region_w
+                       //                              scroll_x_count_r;
     // map column counter // 
         // default count is 0-9
-always @ (posedge clk_i) begin 
-    if(rst_i) begin
-        // load default values 
-        currColDisplay_r <= 0;
-        map_col_x_cnt <= 0;        
-    end
-    else begin    
-        // pixel counter within each column, dictates pixel x address for each tile
-        // count continues until rollover or reset to scroll_x_count
-        map_col_x_cnt <= (disp_active_i) ? px_i[5:0] + scroll_x_count_r : //map_region_w
-                                          scroll_x_count_r;
-        
-        if (disp_active_i) begin     //map_region_w
-            prevColDisplay_r <= currColDisplay_r; 
-            mapDataRAM_r[currColDisplay_r] <= map_ROM_data_w;   // LATCH MAP COL INTO RAM
-            if (map_col_x_cnt == COL_WIDTH - 1)begin
-                if(currColDisplay_r == 10) begin
-                    currColDisplay_r <= 0;
-                end   
-                else begin
-                    currColDisplay_r <= currColDisplay_r + 1;
-                end
-            end
-        end
-        else
-            // roll back to column 0 when end of visible area is reached
-            currColDisplay_r <= 0;
-    end           
-end  
+reg [1:0] clk_counter_r = 0;
 
-    // scrolling offset - shifts visible map left or right by incrementing/decrementing tile x addresses
+
+// clk_counter_r counts to 0-3 and rolls over. Since the module runs at 100 MHz and VGA pixel counter runs at 25 MHz,
+// this essentially yields a trigger at every posedge of the 25 MHz clock
+// column counter is synchronous with the pixel counter - columns should increment when pixel count is 63
+/*
+always @ (posedge clk_i) begin 
+    if(rst_i) begin 
+        currColDisplay_r    <= 0;
+        clk_counter_r       <= 0;
+    end     
+    else begin
+        
+        // VGA px_ counts 0-479 (480 count)... this is divisible by 4,
+        // so the clock counter should roll over to 0 when new frame starts 
+        clk_counter_r <= clk_counter_r + 1;    
+        if (clk_counter_r == 2) begin 
+            if (disp_active_i) begin
+                if (map_col_x_cnt == COL_WIDTH - 1)
+                    currColDisplay_r <= currColDisplay_r + 1;               
+                else 
+                    currColDisplay_r <= currColDisplay_r;
+            end
+            else 
+                currColDisplay_r <= 0;
+        end 
+        else 
+            currColDisplay_r <= currColDisplay_r;
+        
+    end     
+end 
+*/
+/*
+always @(*) begin 
+    colDisplayNext_r = currColDisplay_r;
+    if (disp_active_i) begin
+        if (map_col_x_cnt == COL_WIDTH - 1)begin
+            if(currColDisplay_r == 10)  
+                colDisplayNext_r = 0;              
+            else 
+                colDisplayNext_r = currColDisplay_r + 1;
+        end             
+    end 
+    else 
+        colDisplayNext_r = 0;
+end  
+*/
+/*
+always @(posedge clk_i) begin 
+    if(rst_i) begin
+        ramLoadState <= RAM_READY;  
+        loadingAddrOffset_r <= 0;    
+    end
+    else begin 
+        ramLoadState <= ramLoadNextState;
+        loadingAddrOffset_r <= loadingAddrOffsetNext_r;
+        if(ramLoadState == RAM_READ) begin     
+            mapDataRAM_r[loadingAddrOffset_r] <= map_ROM_data_w;   // LATCH MAP COL INTO RAM 
+        end 
+        
+    end 
+end     
+
+*/
+
+
+
+/*
+// rom takes 1 clock cycle to register the address and output new data, 
+// use one state to increment address and next state to read the data   
+always @(*) begin 
+
+    ramLoadNextState        = ramLoadState;
+    loadingAddrOffsetNext_r = loadingAddrOffset_r;
+    
+    case(ramLoadState)
+        RAM_IDLE : begin
+            loadingAddrOffsetNext_r = 0;
+            if(frame_st_r == LOAD_RAM_ST) begin                
+                ramLoadNextState = RAM_READY;
+            end     
+            else 
+                ramLoadNextState = RAM_IDLE;
+        end 
+        
+        RAM_READY : begin 
+            // buffer state 
+            loadingAddrOffsetNext_r = 0;
+            ramLoadNextState = RAM_READ;
+        end         
+        
+        RAM_LOADING : begin      
+            if(loadingAddrOffset_r == 10) begin 
+                //loadingAddrOffsetNext_r = 0;
+                ramLoadNextState = RAM_DONE;
+            end 
+            else begin 
+                loadingAddrOffsetNext_r = loadingAddrOffset_r + 1;               
+                ramLoadNextState = RAM_READ;            
+            end 
+        end
+
+        RAM_READ : begin//
+            ramLoadNextState = RAM_LOADING;       
+            //mapDataRAM_r[loadingAddrOffsetNext_r] = map_ROM_data_w;            
+        end 
+        
+        RAM_DONE : begin 
+            loadingAddrOffsetNext_r = 0;
+            ramLoadNextState = RAM_IDLE;
+        end 
+        default : begin 
+            loadingAddrOffsetNext_r = 0;
+            ramLoadNextState = RAM_IDLE;        
+        end   
+    endcase
+    
+end             
+*/
+// scrolling offset - shifts visible map left or right by offsetting start/end points of visible frame 
+// drives the mapRam_tail/head 
+
+
+
+always @ (posedge clk_i) begin 
+    if(rst_i) begin   
+    // load default values 
+        frame_st_r              <= INIT_WAIT_ST;
+        scroll_x_count_r        <= 0;
+        scroll_x_count_prev_r   <= 0;        
+        mapRAM_tail_r           <= 0;
+        mapRAM_head_r           <= 10;
+        screenRefreshPrev_r     <= 0;
+    end 
+    else begin
+        screenRefreshPrev_r <= screenRefresh_i;
+        case (frame_st_r) 
+            INIT_WAIT_ST : begin 
+                frame_st_r      <= DISP_FRAME_ST;   
+            end 
+            DISP_FRAME_ST : begin 
+                if(endOfFrame_w) 
+                    frame_st_r  <= SCROLL_INCR_ST; 
+                else 
+                    frame_st_r  <= DISP_FRAME_ST;                                 
+            end 
+            SCROLL_INCR_ST : begin 
+                if (fwd_w)      
+                    scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;    
+                else if (rvs_w)          
+                    scroll_x_count_r <= scroll_x_count_r - SCROLL_X_INCR;        
+                else 
+                    scroll_x_count_r <= scroll_x_count_r;
+                    
+                frame_st_r <= MEM_INC_ST;
+            end 
+            MEM_INC_ST : begin 
+                if ((scroll_x_count_r == (COL_WIDTH - SCROLL_X_INCR)) && rvs_w) begin // was 0
+                    mapRAM_tail_r <= mapRAM_tail_r - 1;
+                    mapRAM_head_r <= mapRAM_head_r - 1;
+                end
+                else if ((scroll_x_count_r == (0)) && fwd_w) begin//(COL_WIDTH - SCROLL_X_INCR)) && fwd_w) begin // next scroll_x_count will be 0
+                    mapRAM_tail_r <= mapRAM_tail_r + 1;
+                    mapRAM_head_r <= mapRAM_head_r + 1;
+                end
+                else begin
+                    mapRAM_tail_r <= mapRAM_tail_r;    
+                    mapRAM_head_r <= mapRAM_head_r;    
+                end
+                
+                frame_st_r <= LOAD_RAM_ST;
+            end 
+            LOAD_RAM_ST : begin 
+                // trigger the ramLoadState block to begin refreshing the RAM 
+                frame_st_r <= EOF_WAIT_ST;
+            end 
+            EOF_WAIT_ST : begin 
+                if(px_i == MAX_X_CNT && py_i == MAX_Y_CNT) 
+                    frame_st_r <= DISP_FRAME_ST;
+                else 
+                    frame_st_r <= EOF_WAIT_ST;
+            end 
+            default : begin 
+                frame_st_r <= INIT_WAIT_ST;
+            end             
+        endcase 
+    end 
+end     
+
+assign endOfFrame_w = (screenRefresh_i & ~screenRefreshPrev_r) ? TRUE : FALSE;  // one-shot pulse driven by screenRefresh signal   
+
+always @(posedge clk_i) begin 
+    if(rst_i) begin
+        ramLoadState                             <= RAM_READY;  
+        loadingAddrOffset_r                      <= 0;    
+    end
+    else begin 
+        case(ramLoadState)
+            RAM_IDLE : begin
+                if(frame_st_r == LOAD_RAM_ST)                
+                    ramLoadState                 <= RAM_READY;                   
+                else 
+                    ramLoadState                 <= RAM_IDLE;
+                loadingAddrOffset_r              <= 0;                    
+            end 
+            
+            RAM_READY : begin 
+                // buffer state 
+                loadingAddrOffset_r              <= loadingAddrOffset_r;
+                ramLoadState                     <= RAM_READ;
+            end         
+            
+            RAM_LOADING : begin      
+                if(loadingAddrOffset_r == 10) begin 
+                    loadingAddrOffsetNext_r      <= 0;
+                    ramLoadState                 <= RAM_DONE;
+                end 
+                else begin 
+                    loadingAddrOffset_r          <= loadingAddrOffset_r + 1;               
+                    ramLoadState                 <= RAM_READY;            
+                end 
+            end
+    
+            RAM_READ : begin//
+                loadingAddrOffset_r               <= loadingAddrOffset_r;
+                ramLoadState                      <= RAM_LOADING;       
+                mapDataRAM_r[loadingAddrOffset_r] <= map_ROM_data_w;            
+            end 
+            
+            RAM_DONE : begin 
+                loadingAddrOffset_r               <= 0;
+                ramLoadState                      <= RAM_IDLE;
+            end 
+            default : begin 
+                loadingAddrOffset_r               <= 0;
+                ramLoadState                      <= RAM_IDLE;        
+            end   
+        endcase
+
+    end
+end
+
+
+/*   
 always @ (posedge clk_i) begin 
     if(rst_i) begin
         // load default values 
@@ -564,17 +683,21 @@ always @ (posedge clk_i) begin
         scroll_x_count_prev_r <= 0;
     end
     else begin
+        screenRefreshPrev_r <= screenRefresh_i;
+        
+        
         scroll_x_count_prev_r <= scroll_x_count_r;
-        if (screenRefresh_i) begin    
+        if (endOfFrame_w) begin    
             if (fwd_w) begin     
-                scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;//1;     
+                scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;    
             end
             else if (rvs_w) begin         
-                scroll_x_count_r <= scroll_x_count_r - SCROLL_X_INCR;//1;           
+                scroll_x_count_r <= scroll_x_count_r - SCROLL_X_INCR;       
             end 
         end 
     end   
 end 
+
 
 
 always @(posedge clk_i) begin
@@ -584,12 +707,13 @@ always @(posedge clk_i) begin
         mapRAM_head_r <= 10;
     end
     else begin
-        if(screenRefresh_i) begin
-            if ((scroll_x_count_r == 0) && rvs_w) begin //((scroll_x_count_r == 0) && (mapRAM_tail_r > 0) && rvs_w) begin
+    
+        if(endOfFrame_w) begin
+            if ((scroll_x_count_r == 0) && rvs_w) begin 
                 mapRAM_tail_r <= mapRAM_tail_r - 1;
                 mapRAM_head_r <= mapRAM_head_r - 1;
             end
-            else if ((scroll_x_count_r == (COL_WIDTH - SCROLL_X_INCR)) && fwd_w) begin//((scroll_x_count_r == (COL_WIDTH - SCROLL_X_INCR)) && (mapRAM_head_r < MAP_MAX_ADDR - 1) && fwd_w) begin
+            else if ((scroll_x_count_r == (COL_WIDTH - SCROLL_X_INCR)) && fwd_w) begin // next scroll_x_count will be 0
                 mapRAM_tail_r <= mapRAM_tail_r + 1;
                 mapRAM_head_r <= mapRAM_head_r + 1;
             end
@@ -597,32 +721,11 @@ always @(posedge clk_i) begin
                 ;
             end  
         end
+        
+        //mapCurrMemAddr_r <= mapRAM_tail_r + colDisplayNext_r;//currColDisplay_r;
     end             
 end
-
-
-    // wall collision
-always @ (posedge clk_i) begin 
-    if(rst_i) begin
-        // load default values 
-        wall_collision_fwd <= 0; 
-        wall_collision_rvs <= 0;         
-    end
-    else begin
-        if(char_body && wall_tile && fwd_i) begin
-            wall_collision_fwd <= 1;
-        end
-        if(wall_collision_fwd && rvs_i) begin
-            wall_collision_fwd <= 0;
-        end    
-        if(char_body && wall_tile && rvs_i) begin
-            wall_collision_rvs <= 1;
-        end    
-        if(wall_collision_rvs && fwd_i) begin
-            wall_collision_rvs <= 0;
-        end    
-    end
-end    
+*/  
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -640,18 +743,24 @@ reg[4:0] bg_x_count_r = 0;
 // when end of screen reached, shift by upper bits of scroll_x_count
 // this moves the background at a slower rate than the foreground
 ///////////////////////////////////
-always @ (posedge clk_i) begin 
-    if(rst_i) begin
-        bg_x_count_r <= 0;
-    end
-    else begin
-        bg_x_count_r <= (bg_region_w) ? bg_x_count_r + 1 : 
-                                        scroll_x_count_r[5:1];
-    end
-end
+//always @ (posedge clk_i) begin 
+//    if(rst_i) begin
+//        bg_x_count_r <= 0;
+//    end
+//    else begin
+
+//        bg_x_count_r <= (bg_region_w) ? bg_x_count_r + 1 : 
+//                                        scroll_x_count_r[5:1];
+//    end
+//end
+
 ///////////////////////////////////
 assign bg_region_w = (py_i > (BG_START_Y - 1)) && disp_active_i ? 1 : 0;                // set high when below BG_START and in visible region
-assign bg_x_pixel_w = bg_x_count_r;                                                     // bg x-pixel : set to registered x count
+assign bg_x_pixel_w = (bg_region_w) ? px_i[4:0] + scroll_x_count_r[5:1] : //map_region_w
+                      scroll_x_count_r[5:1];
+
+//bg_x_count_r;                                                     // bg x-pixel : set to registered x count
+
 assign bg_tile_y_offset_w = bg_region_w && (py_i < (BG_START_Y + BG_TILE_XY)) ? 32 : 0; // offset rom row for first 32 pixels of bg region
 
 assign bg_y_pixel_w = py_i[4:0] + bg_tile_y_offset_w;                                   // bg y pixel : set to py input + rom row offset
@@ -668,7 +777,7 @@ bg_rom MR3 (.clk_i(clk_i), .addr(bg_tile_addr_w), .color_o(bg_tile_color_w));
 assign map_region_w = disp_active_i && (py_i > (LEVEL3 - 1)) ? 1 : 0;
 assign map_disp_active = (map_region_w || bg_region_w);
 
-assign currColDisplay_o = currColDisplay_r;
+assign currColDisplay_o = currColDisplay_r;//currColDisplay_r;
 
 assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) || (collision_right_i == TRUE) ? 0 : 1;
 assign rvs_en = ((mapRAM_tail_r == 0) && (scroll_x_count_r == 0)) || 

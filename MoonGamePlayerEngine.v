@@ -30,7 +30,7 @@ module MoonGamePlayerEngine #(
     input disp_active, scrn_refresh, jump, fwd, rvs, 
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
-    input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
+    //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
     output [9:0]player_x_o, player_y_o,
 	output character_active_o, char_body, grounded_o,
     output [11:0] color_o
@@ -104,6 +104,7 @@ reg[2:0] charstate_Curr, charstate_Next;
 
 ///////////////////////////////////
 ///////////////////////////////////
+/*
 wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
 // parse out the contents of the ram
 assign mapDataRAM_w[0] = mapDataRAM_i[(MAPMEM_BITS-1)   :0];               
@@ -117,6 +118,7 @@ assign mapDataRAM_w[7] = mapDataRAM_i[(MAPMEM_BITS*8)-1 :MAPMEM_BITS*7];
 assign mapDataRAM_w[8] = mapDataRAM_i[(MAPMEM_BITS*9)-1 :MAPMEM_BITS*8];   
 assign mapDataRAM_w[9] = mapDataRAM_i[(MAPMEM_BITS*10)-1:MAPMEM_BITS*9];   
 assign mapDataRAM_w[10] = mapDataRAM_i[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10];
+*/
 ///////////////////////////////////
 // ROMS 
 ///////////////////////////////////

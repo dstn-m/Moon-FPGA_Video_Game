@@ -26,6 +26,8 @@ module bg_rom
     input [11:0] addr,
     output reg [11:0] color_o
     );
+    
+(* rom_style = "block" *)
 
 reg[11:0] addr_in;
 
