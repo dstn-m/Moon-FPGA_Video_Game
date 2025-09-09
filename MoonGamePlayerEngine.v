@@ -31,6 +31,7 @@ module MoonGamePlayerEngine #(
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
     //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
+    output fire_o, player_dir_o,
     output [9:0]player_x_o, player_y_o,
 	output character_active_o, char_body, grounded_o,
     output [11:0] color_o
@@ -307,54 +308,9 @@ always @ (posedge clk_i) begin
                 grounded_r <= FALSE;
             end 
         endcase     
-end             
-/*        
-        if ((pix_y == foot_y) && (pix_x >= foot_x_start_w) && (pix_x <= foot_x_stop_w)) begin
-            ///////////////////////////////////
-            if (foot_y <= LEVEL3) begin
-                tmp_ground <=   (surfaceActive_i[3] == 1) ? LEVEL3 :
-                                (surfaceActive_i[2] == 1) ? LEVEL2 :
-                                (surfaceActive_i[1] == 1) ? LEVEL1 :
-                                (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                MAX_Y_CNT;
-            end
-            else if (foot_y <= LEVEL2) begin   
-                tmp_ground <=   (surfaceActive_i[2] == 1) ? LEVEL2 :
-                                (surfaceActive_i[1] == 1) ? LEVEL1 :
-                                (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                MAX_Y_CNT; 
-            end
-            else if (foot_y <= LEVEL1) begin   
-                tmp_ground <=   (surfaceActive_i[1] == 1) ? LEVEL1 :
-                                (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                MAX_Y_CNT; 
-            end
-            else if (foot_y <= LEVEL0) begin   
-                tmp_ground <=   (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                MAX_Y_CNT;                 
-            end
-            else
-                tmp_ground <=   MAX_Y_CNT;                 
-            end
-            ///////////////////////////////////
-            // get highest ground point underneath the player foot 
-            if (pix_x == foot_x_start_w) begin 
-                ground_r <= tmp_ground;
-            end
-            else if (tmp_ground < ground_r) begin 
-                ground_r <= tmp_ground;
-            end
-            else 
-                ground_r <= ground_r; 
-            ///////////////////////////////////            
-        end
-        ///////////////////////////////////
-        if(frameRefresh_i == 1) begin 
-            grounded_r <= (foot_y == ground_r) ? TRUE : FALSE;
-        end     
-*/                   
-    end 
-
+    end             
+end
+                
 //////////////////////////////////////////////////////////////////////
 // animate horizontal movements
 always @ (posedge clk_i) begin 
@@ -504,11 +460,13 @@ assign flash_active_w = (weapon_st_r == WEAPON_FIRING) &&
 assign flash_addr_w = (player_dir == DIR_RVS) ? {flash_row_w, ~flash_col_w} :
                                                 {flash_row_w, flash_col_w};
 
+assign fire_o = weapon_st_r == WEAPON_RECOIL ? 1 : 0;
 ///////////////////////////////////
 assign character_active_o = char_disp || leg_disp || flash_active_w;
 
 assign player_x_o = charx_w;
 assign player_y_o = chary;
+assign player_dir_o = player_dir;
 	
 assign color_o 		= flash_active_w ? flash_color :
                       char_disp  ? char_color :

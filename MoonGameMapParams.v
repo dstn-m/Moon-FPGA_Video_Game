@@ -90,6 +90,8 @@ parameter DISPLAY_COLS     = 10,   // max number of 64 pixel wide columns on scr
 //////////////////////////////////////////////////////////////////////////////////
 localparam BG_TILE_XY   = 32,   // xy size of background tiles
 localparam BG_X_INC     = 1,
-localparam BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY
+localparam BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY,
+
+localparam SCROLL_X_INCR= 2    // number of pixels to increment per frame when scrolling
 
 

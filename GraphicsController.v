@@ -36,12 +36,13 @@ module GraphicsController #(
 reg [11:0] color_r;
 
 // WIRES
+wire player_fire_w, playerLaser_active_w, player_dir_w;
 wire[9:0] player_x_w, player_y_w;
 wire [3:0]surfaceActive_w, currColDisplay_w;
 wire char_body_w, char_active_w, map_active_w, text_active_w, logo_active_w;
 wire collision_left_w, collision_right_w, grounded_w;
 wire frameLoaded_w;
-wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w;
+wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w, player_laser_color_w;
 
 //////////////////////////////////////////////////////////////////////////////////
 // DRAW MOON DURING LEVEL PLAY
@@ -147,7 +148,9 @@ MoonGamePlayerEngine MGPE
                 .surfaceActive_i(surfaceActive_w),
                 //.mapDataRAM_i(mapDataRAM_w),
                 .frameRefresh_i(frameLoaded_w), 
+                .fire_o(player_fire_w),
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
+                .player_dir_o(player_dir_w),
                 .char_body(char_body_w), .grounded_o(grounded_w),
                 .pix_x(px_i), .pix_y(py_i), .character_active_o(char_active_w), 
                 .color_o(char_color_w));
@@ -163,6 +166,15 @@ MoonGameCollisionDetection MGCD
                 .barrier_object_r(test_w), .player_col_r(col_wire), .next_obj(obj_wire),
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
                 //.surface_object_o(), .barrier_object_o());	
+MoonGameProjectileManager MGPM
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
+               .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .frameRefresh_i(frameLoaded_w), 
+                .player_dir_i(player_dir_w),
+                .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .pix_x(px_i), .pix_y(py_i),
+                .playerLaser_active_o(playerLaser_active_w),
+                .color_o(player_laser_color_w));
  
 // char controller
 
@@ -242,8 +254,10 @@ always@(*) begin
     else if(char_active_w) begin
         color_r = char_color_w;
     end
+
     else if (gameState_i == MG_PLAY_LEVEL) begin
-        color_r = (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
+        color_r =  playerLaser_active_w ? player_laser_color_w :
+                   (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                    (map_active_w) ? game_map_color_w : 
                    BLACK;
     end
