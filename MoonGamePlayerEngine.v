@@ -107,7 +107,7 @@ localparam  WEAPON_IDLE     = 2'b00,
 localparam FLASH_X_OFFSET = 54,
            FLASH_Y_OFFSET = 17;
            
-reg [1:0] weapon_st_r = WEAPON_IDLE;      
+reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
 reg [2:0] flash_seq_timer_r = 0;      
                  
 wire[9:0] flash_x_w, flash_y_w;
@@ -337,31 +337,35 @@ end
 always @ (posedge clk_i) begin
     if(rst_i) begin 
         weapon_st_r       <= WEAPON_IDLE;
+        weapon_st_prev_r  <= WEAPON_IDLE;
         flash_seq_timer_r <= 0;
     end 
     else begin 
-        case(weapon_st_r)
-            WEAPON_IDLE : begin
-                flash_seq_timer_r <= 0;
-                if (fire_i) 
+        weapon_st_prev_r <= weapon_st_r;                            // store prev state
+        case(weapon_st_r)       
+            WEAPON_IDLE : begin     
+                flash_seq_timer_r <= 0;                             // clear the sequence timer
+                if (fire_i)                                         // if fire btn pressed, go to WEAPON_FIRING
                     weapon_st_r <= WEAPON_FIRING;
                 else
                     weapon_st_r <= WEAPON_IDLE;   
             end 
+            // FIRING ANIMATION
             WEAPON_FIRING : begin 
                 //flash_color_r <= flash_color + flash_color_r;
-                if(frameRefresh_i) begin
-                    flash_seq_timer_r <= flash_seq_timer_r + 1;
-                    if(&flash_seq_timer_r) 
+                if(frameRefresh_i) begin                            // update registers at frame refresh
+                    flash_seq_timer_r <= flash_seq_timer_r + 1;     // increment sequence timer 
+                    if(&flash_seq_timer_r)                          // proceed to next state when timer at max value
                         weapon_st_r <= WEAPON_RECOIL;     
                     else 
                         weapon_st_r <= WEAPON_FIRING;                    
                 end 
             end
+            // RECOIL ANIMATION 
             WEAPON_RECOIL : begin 
-                if(frameRefresh_i) begin
-                    flash_seq_timer_r <= flash_seq_timer_r + 1;
-                    if(flash_seq_timer_r[1]) begin 
+                if(frameRefresh_i) begin                            // update registers at frame refresh
+                    flash_seq_timer_r <= flash_seq_timer_r + 1;     // increment sequence timer 
+                    if(flash_seq_timer_r[1]) begin                  // proceed to next state when bit 1 of timer is set (shorter duration than firing animation)
                         flash_seq_timer_r <= 0;
                         weapon_st_r <= WEAPON_IDLE;   
                     end 
@@ -460,7 +464,7 @@ assign flash_active_w = (weapon_st_r == WEAPON_FIRING) &&
 assign flash_addr_w = (player_dir == DIR_RVS) ? {flash_row_w, ~flash_col_w} :
                                                 {flash_row_w, flash_col_w};
 
-assign fire_o = weapon_st_r == WEAPON_RECOIL ? 1 : 0;
+assign fire_o = (weapon_st_r == WEAPON_RECOIL) && (weapon_st_prev_r == WEAPON_FIRING) ? 1 : 0;  // set the fire_o enable signal when changing from firing to recoil animation - this activates the next projectile
 ///////////////////////////////////
 assign character_active_o = char_disp || leg_disp || flash_active_w;
 

@@ -55,7 +55,7 @@ module MoonGameMapEngine #(
 //////////////////////////////////////////////////////////////////////////////////
 
 // local parameters 
-localparam SCROLL_X_INCR= 2;    // number of pixels to increment per frame when scrolling
+//localparam SCROLL_X_INCR= 2;    // number of pixels to increment per frame when scrolling
 localparam SURFACE_INACT= 8'b00011000;
 localparam INIT_WAIT_ST  = 3'b000,
            DISP_FRAME_ST = 3'b001,

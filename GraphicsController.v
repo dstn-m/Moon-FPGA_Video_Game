@@ -132,6 +132,7 @@ assign logoAddr_w       = {logoRow_w, logoCol_w};
 wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 
 wire[3:0] test_w, col_wire;
+wire test_w2;
 wire[7:0] obj_wire;
 MoonGameMapEngine MGME
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
@@ -168,12 +169,12 @@ MoonGameCollisionDetection MGCD
                 //.surface_object_o(), .barrier_object_o());	
 MoonGameProjectileManager MGPM
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
-               .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .fwd_i(fwd_i), .rvs_i(rvs_i),
                 .frameRefresh_i(frameLoaded_w), 
                 .player_dir_i(player_dir_w),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .pix_x(px_i), .pix_y(py_i),
-                .playerLaser_active_o(playerLaser_active_w),
+                .playerLaser_active_o(playerLaser_active_w), .test_o(test_w2),
                 .color_o(player_laser_color_w));
  
 // char controller
@@ -194,10 +195,10 @@ always@(*) begin
    // end
     // DEBUG /////////////////////////////////
     if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
-        color_r = (collision_left_w) ? WHITE : RED;
+        color_r = (test_w2) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >2 && py_i < 6) begin 
-        color_r = (collision_right_w) ? WHITE : RED;
+        color_r = (playerLaser_active_w) ? WHITE : RED;
     end  
     else if (px_i > 2 && px_i < 6 && py_i >12 && py_i < 16) begin 
         color_r = (test_w[1] == TRUE) ? WHITE : RED;
