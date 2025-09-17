@@ -43,8 +43,18 @@ parameter BLUE             = 12'b0000_0000_1111,
 parameter WHITE            = 12'b1111_1111_1111,
 parameter RED              = 12'b1111_0000_0000,
 parameter PURPLE           = 12'b1010_0100_1010,
-
+/////////////////////////
+parameter DIR_FWD          = 1,
+parameter DIR_RVS          = 0,
 parameter TRUE             = 1,
 parameter FALSE            = 0,
 
-parameter PLAYER_FRONT_OFFSET = 33
+parameter PLAYER_FRONT_OFFSET = 33,
+
+//////////////////////////
+//-- MOONBOTS 
+parameter MBOT_XY           = 64,
+parameter MBOT_X_INIT_OFFSET= 8,
+parameter MAX_BOT_CNT       = 255,
+parameter MAX_BOT_CNT_BITS  = 8,
+parameter MAX_BOTS_PER_FRAME= 4

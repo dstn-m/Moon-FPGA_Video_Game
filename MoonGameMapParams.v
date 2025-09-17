@@ -17,12 +17,18 @@
 // Additional Comments:
 // 
 //////////////////////////////////////////////////////////////////////////////////
-parameter MAP_MAX_ADDR     = 35,
+
+parameter MAP_MAX_COLS     = 512,   // max possible address 
+parameter MAP_MAX_ADDR     = 35,    // max address populated
 parameter MAP_MEM_SIZE     = 6,
 
-localparam COL_WIDTH    = 64,   // width of major columns 
+parameter COL_WIDTH    = 64,   // width of major columns 
 
-localparam TILE_XY      = 16,   // xy size of small tiles 
+parameter TILE_XY      = 16,   // xy size of small tiles 
+
+
+parameter MAP_X_ABS_MAX     = COL_WIDTH * MAP_MAX_COLS,
+parameter MAP_X_ABS_BITS    = 16,
 
 //////////////////////////////////////////////////////////////////////////////////
 // MAP CONSISTS OF 4 LEVELS, EACH 64 PIXELS HIGH
@@ -88,10 +94,10 @@ parameter DISPLAY_COLS     = 10,   // max number of 64 pixel wide columns on scr
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
-localparam BG_TILE_XY   = 32,   // xy size of background tiles
-localparam BG_X_INC     = 1,
-localparam BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY,
+parameter BG_TILE_XY   = 32,   // xy size of background tiles
+parameter BG_X_INC     = 1,
+parameter BG_START_Y   = 3*LEVEL_HEIGHT - BG_TILE_XY,
 
-localparam SCROLL_X_INCR= 2    // number of pixels to increment per frame when scrolling
+parameter SCROLL_X_INCR= 2    // number of pixels to increment per frame when scrolling
 
 

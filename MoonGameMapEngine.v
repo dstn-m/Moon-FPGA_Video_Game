@@ -42,13 +42,16 @@ module MoonGameMapEngine #(
                            )
     (
     input clk_i, rst_i, //char_body,
-    input disp_active_i, fwd_i, rvs_i, screenRefresh_i,
+    input disp_active_i, fwd_i, rvs_i, screenRefresh_i, moonROM_busy_i,
+    input [MAP_MEM_SIZE-1:0] moonROM_addr_i,
     input [10:0] px_i, py_i,
     input collision_right_i, collision_left_i,
     output map_disp_active, frameLoaded_o, 
     output [3:0] surfaceActive_o,
     output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
+    output [MAPMEM_BITS-1:0] mapROM_current_bytes_o,
+    output[MAP_X_ABS_BITS:0]abs_x_max_curr_o, abs_x0_curr_o,    
     output [11:0] color_o
     );
 
@@ -165,7 +168,8 @@ reg [3:0]colDisplayNext_r;
 reg[5:0] scroll_x_count_r = 0,          // count of how many pixels the display has shifted - rolls over after 63 - scroll_x_increment
          scroll_x_count_next_r,
          scroll_x_count_prev_r = 0;
-
+reg[MAP_X_ABS_BITS:0] abs_x_max_curr_r  = MAX_X_CNT, 
+                      abs_x0_curr_r     = 0;
 wire map_region_w;
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -186,14 +190,13 @@ reg[3:0] loadingAddrOffset_r = 0,
 
 
 reg [MAPMEM_BITS-1:0] mapDataRAM_r[0:DISPLAY_COLS];
-//wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
+
 wire[MAPMEM_BITS-1:0] map_ROM_data_w;
 reg [MAPMEM_BITS-1:0] mapRAM_tail_r = 0, mapRAM_head_r = 10;
 
-//reg[MAP_MEM_SIZE-1:0] mapCurrMemAddr_r = 0, mapPrevMemAddr_r; 
 wire[MAP_MEM_SIZE-1:0] mapCurrMemAddr_w;
-reg [MAP_MEM_SIZE-1:0] mapCurrMemAddr_r;
-assign mapCurrMemAddr_w = mapRAM_tail_r + loadingAddrOffset_r;//colDisplayNext_r;//colDisplayNext_r;//currColDisplay_w;
+assign mapCurrMemAddr_w = moonROM_busy_i == TRUE ?  moonROM_addr_i :                        // moon bot controller gets initial control to read the ROM
+                                                    mapRAM_tail_r + loadingAddrOffset_r;    // else read the ROM for gameplay 
 
 // pack the output with contents of RAM
 assign mapDataRAM_o = {mapDataRAM_r[10],mapDataRAM_r[9],mapDataRAM_r[8],
@@ -210,26 +213,17 @@ assign currentObject_w = activeLevel_w == 3 ? mapDataRAM_r[currColDisplay_w][31:
                          activeLevel_w == 0 ? mapDataRAM_r[currColDisplay_w][7:0] :
                          EMPTY_O;                    
 
-/*
-assign currentObject_w = activeLevel_w == 3 ? map_ROM_data_w[31:24] :
-                         activeLevel_w == 2 ? map_ROM_data_w[23:16] :   
-                         activeLevel_w == 1 ? map_ROM_data_w[15:8] :
-                         activeLevel_w == 0 ? map_ROM_data_w[7:0] :
-                         EMPTY_O; 
-                         
-                         */
-//mapDataRAM_r[currColDisplay_w] >> (activeLevel_w << 3);  // get byte for the active level
-
 // MAP ROM 
-map_rom  #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
-      MR1 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_data_w));
-
+map_rom       #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
+      MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_data_w));
+      
+assign mapROM_current_bytes_o = map_ROM_data_w;      
+//////////////////////////////////////////////////////////////////////////////////
 localparam FILL_OFFSET      = 0,
            CORNER_OFFSET    = 16,
            FLAT_OFFSET      = 32,
            CUBE_OFFSET      = 48;  
-//////////////////////////////////////////////////////////////////////////////////          
-//////////////////////////////////////////////////////////////////////////////////
+
 // display tile addressing
 reg[5:0] tile_y_romOffset;        // choose which tile to read
 wire[3:0] tile_col_w; 
@@ -449,12 +443,21 @@ always @ (posedge clk_i) begin
                     frame_st_r  <= DISP_FRAME_ST;                                 
             end 
             SCROLL_INCR_ST : begin 
-                if (fwd_w)      
-                    scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;    
-                else if (rvs_w)          
-                    scroll_x_count_r <= scroll_x_count_r - SCROLL_X_INCR;        
-                else 
+                if (fwd_w) begin     
+                    scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;   
+                    abs_x_max_curr_r <= abs_x_max_curr_r + SCROLL_X_INCR; 
+                    abs_x0_curr_r    <= abs_x0_curr_r + SCROLL_X_INCR;
+                end 
+                else if (rvs_w) begin          
+                    scroll_x_count_r <= scroll_x_count_r - SCROLL_X_INCR;  
+                    abs_x_max_curr_r <= abs_x_max_curr_r - SCROLL_X_INCR;
+                    abs_x0_curr_r    <= abs_x0_curr_r    - SCROLL_X_INCR;
+                end 
+                else begin 
                     scroll_x_count_r <= scroll_x_count_r;
+                    abs_x_max_curr_r <= abs_x_max_curr_r; 
+                    abs_x0_curr_r    <= abs_x0_curr_r;    
+                end     
                     
                 frame_st_r <= MEM_INC_ST;
             end 
@@ -506,7 +509,8 @@ always @(posedge clk_i) begin
         case(ramLoadState)
             RAM_IDLE : begin
                 frameLoaded_r                    <= FALSE;            
-                if(frame_st_r == LOAD_RAM_ST)                
+                if((frame_st_r == LOAD_RAM_ST) && 
+                   (moonROM_busy_i == FALSE))                
                     ramLoadState                 <= RAM_READY;                   
                 else 
                     ramLoadState                 <= RAM_IDLE;
@@ -521,7 +525,6 @@ always @(posedge clk_i) begin
             
             RAM_LOADING : begin      
                 if(loadingAddrOffset_r == 10) begin 
-                    loadingAddrOffsetNext_r      <= 0;
                     ramLoadState                 <= RAM_DONE;
                 end 
                 else begin 

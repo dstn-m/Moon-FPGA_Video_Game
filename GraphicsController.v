@@ -36,13 +36,36 @@ module GraphicsController #(
 reg [11:0] color_r;
 
 // WIRES
-wire player_fire_w, playerLaser_active_w, player_dir_w;
-wire[9:0] player_x_w, player_y_w;
-wire [3:0]surfaceActive_w, currColDisplay_w;
-wire char_body_w, char_active_w, map_active_w, text_active_w, logo_active_w;
-wire collision_left_w, collision_right_w, grounded_w;
+wire moonROM_busy_w;
+wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
+wire [MAPMEM_BITS-1:0] mapROM_current_bytes_w;
+wire [MAP_X_ABS_BITS:0]abs_x_max_curr_w, abs_x0_curr_w;
+
+wire player_fire_w, 
+     playerLaser_active_w, 
+     player_dir_w;
+wire[9:0] player_x_w, 
+          player_y_w;
+wire [3:0]surfaceActive_w, 
+          currColDisplay_w;
+          
+wire char_body_w, 
+     char_active_w, 
+     map_active_w, 
+     text_active_w, 
+     logo_active_w;
+wire collision_left_w, 
+     collision_right_w, 
+     grounded_w;
+     
 wire frameLoaded_w;
-wire [11:0] char_color_w, text_color_w, game_map_color_w, logo_color_w, player_laser_color_w;
+
+wire [11:0] char_color_w, 
+            text_color_w, 
+            game_map_color_w, 
+            logo_color_w, 
+            player_laser_color_w,
+            moonbot_color_w;
 
 //////////////////////////////////////////////////////////////////////////////////
 // DRAW MOON DURING LEVEL PLAY
@@ -135,13 +158,23 @@ wire[3:0] test_w, col_wire;
 wire test_w2;
 wire[7:0] obj_wire;
 MoonGameMapEngine MGME
-               (.clk_i(clk100MHz_i), .rst_i(rst_i), .disp_active_i(disp_active_i), .fwd_i(fwd_i), .rvs_i(rvs_i),
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), 
+                .disp_active_i(disp_active_i), 
+                .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .moonROM_busy_i(moonROM_busy_w),
+                .moonROM_addr_i(moonROM_addr_w),
                 .px_i(px_i), .py_i(py_i), 
-                .collision_right_i(collision_right_w), .collision_left_i(collision_left_w),
-                .map_disp_active(map_active_w), .frameLoaded_o(frameLoaded_w),
-                .surfaceActive_o(surfaceActive_w), .currColDisplay_o(currColDisplay_w),
+                .collision_right_i(collision_right_w), 
+                .collision_left_i(collision_left_w),
+                .map_disp_active(map_active_w), 
+                .frameLoaded_o(frameLoaded_w),
+                .surfaceActive_o(surfaceActive_w), 
+                .currColDisplay_o(currColDisplay_w),
+                .abs_x_max_curr_o(abs_x_max_curr_w), 
+                .abs_x0_curr_o(abs_x0_curr_w),
                 .screenRefresh_i(screenRefresh_i),
 				.mapDataRAM_o(mapDataRAM_w),
+                .mapROM_current_bytes_o(mapROM_current_bytes_w),
                 .color_o(game_map_color_w));
 
 MoonGamePlayerEngine MGPE
@@ -190,11 +223,11 @@ bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w
 // ASSIGN COLOR BASED ON ACTIVE GAME OBJECT
 always@(*) begin
     color_r = BLACK;
-    //if(~disp_active_i) begin
-    //    color_r <= BLACK;
-   // end
+    if(~disp_active_i) begin
+        color_r <= BLACK;
+    end
     // DEBUG /////////////////////////////////
-    if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
+    else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
         color_r = (test_w2) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >2 && py_i < 6) begin 
