@@ -37,8 +37,8 @@ module MoonGameCollisionDetection #(
     input[9:0] player_x_i, player_y_i,
     input[3:0]currColDisplay_i,
 	input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,     
-    output reg[3:0] barrier_object_r, player_col_r,
-    output[7:0] next_obj,
+    output reg[3:0] player_col_r,
+    //output[7:0] next_obj,
 	output collision_right_o, collision_left_o 
     );    
 
@@ -46,7 +46,7 @@ reg [3:0] //player_col_r = 0, // active column where the player sprite is
           col_left_r = 0,   // column to left of player sprite 
           col_right_r = 0;  // column to right of player sprite
 reg [3:0] surface_object_r = 0;//, 
-          //barrier_object_r = 0;
+
 reg collision_left_r = FALSE, 
     collision_right_r = FALSE;
 // objects in ram to either side and down of player 
@@ -60,10 +60,7 @@ reg collision_left_r = FALSE,
 //      | dn   |/\/\/\/| dn   |     row 
 //      |______|\/\/\/\|______|
 //      
-reg [OBJECT_BITS-1:0]   object_right_r, 
-                        object_right_dn_r, 
-                        object_left_r, 
-                        object_left_dn_r;
+
 
 wire [9:0]player_y_foot_w;
 assign player_y_foot_w = player_y_i + 60;
@@ -147,12 +144,7 @@ always @ (posedge clk_i) begin
     if(rst_i) begin
         player_col_r            <= 0;
         col_left_r              <= 0;
-        col_right_r             <= 0;
-        object_right_r          <= EMPTY_O; 
-        object_right_dn_r       <= EMPTY_O; 
-        object_left_r           <= EMPTY_O; 
-        object_left_dn_r        <= EMPTY_O; 
-        
+        col_right_r             <= 0;      
         o_right_r               <= 0;
         o_left_r                <= 0;
         
@@ -160,9 +152,7 @@ always @ (posedge clk_i) begin
         surfacesActiveLeft_r    <= 0;
     end
     else begin
-            // DEBUG
-        barrier_object_r[1] <= barrier_o_left_r;             
-        barrier_object_r[0] <= barrier_o_right_r;     
+    
         // get columns during first last row of display
         if (((rvs_i && (px_i == player_x_i + 58)) ||
             (px_i == player_x_i + 6)) && (py_i == 0)) begin
@@ -231,7 +221,7 @@ always @ (posedge clk_i) begin
     end    
 end
 
-assign next_obj = object_right_r;
+//assign next_obj = object_right_r;
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // DETERMINE IF OBJECTS ARE CONSIDERED SURFACES OR BARRIERS

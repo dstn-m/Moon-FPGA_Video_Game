@@ -50,7 +50,7 @@ module MoonGameMapEngine #(
     output [3:0] surfaceActive_o,
     output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
-    output [MAPMEM_BITS-1:0] mapROM_current_bytes_o,
+    output [3:0] mapROM_current_bytes_o,
     output[MAP_X_ABS_BITS:0]abs_x_max_curr_o, abs_x0_curr_o,    
     output [11:0] color_o
     );
@@ -207,17 +207,17 @@ assign mapDataRAM_o = {mapDataRAM_r[10],mapDataRAM_r[9],mapDataRAM_r[8],
 // object wires 
 wire[OBJECT_BITS-1:0] currentObject_w;
 
-assign currentObject_w = activeLevel_w == 3 ? mapDataRAM_r[currColDisplay_w][31:24] :
-                         activeLevel_w == 2 ? mapDataRAM_r[currColDisplay_w][23:16] :   
-                         activeLevel_w == 1 ? mapDataRAM_r[currColDisplay_w][15:8] :
-                         activeLevel_w == 0 ? mapDataRAM_r[currColDisplay_w][7:0] :
+assign currentObject_w = activeLevel_w == 3 ? {mapDataRAM_r[currColDisplay_w][31:25] , 1'b0}:   // lowest bit indicates moonbot, disregard
+                         activeLevel_w == 2 ? {mapDataRAM_r[currColDisplay_w][23:17] , 1'b0}:   // lowest bit indicates moonbot, disregard   
+                         activeLevel_w == 1 ? {mapDataRAM_r[currColDisplay_w][15:9]  , 1'b0}:   // lowest bit indicates moonbot, disregard
+                         activeLevel_w == 0 ? {mapDataRAM_r[currColDisplay_w][7:1]   , 1'b0}:   // lowest bit indicates moonbot, disregard
                          EMPTY_O;                    
 
 // MAP ROM 
 map_rom       #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
       MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_data_w));
       
-assign mapROM_current_bytes_o = map_ROM_data_w;      
+assign mapROM_current_bytes_o = {map_ROM_data_w[24],map_ROM_data_w[16],map_ROM_data_w[8],map_ROM_data_w[0]};      
 //////////////////////////////////////////////////////////////////////////////////
 localparam FILL_OFFSET      = 0,
            CORNER_OFFSET    = 16,
@@ -381,12 +381,12 @@ assign tile_addr_w = tile_addr_set_r;
 // IF OBJECTS IN CURRENT COLUMN ARE ACTIVE SURFACES (WALKABLE) SET BITS TO 1 
 // FILL_O IS ALL 1'S, SO CHECK THAT CONDITION FIRST
 
-//assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][31:24] & SURFACE_ACT));
-//assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_w][23:16] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][23:16] & SURFACE_ACT));
-//assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_w][15:8]  == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][15:8]  & SURFACE_ACT));
-//assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_w][7:0]   == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][7:0]   & SURFACE_ACT));
+assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][31:24] & SURFACE_ACT));
+assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_w][23:16] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][23:16] & SURFACE_ACT));
+assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_w][15:8]  == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][15:8]  & SURFACE_ACT));
+assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_w][7:0]   == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][7:0]   & SURFACE_ACT));
 
-
+/*
 assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24]  == FLAT_O) ? 1 :
                             (mapDataRAM_r[currColDisplay_w][31:24]  == LEFT_CORNER_O) ? 1 :
                             (mapDataRAM_r[currColDisplay_w][31:24]  == RIGHT_CORNER_O) ? 1 :
@@ -408,7 +408,7 @@ assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_w][7:0]    == FLAT_O) ?
                             (mapDataRAM_r[currColDisplay_w][7:0]    == HILL_O) ? 1 :
                             (mapDataRAM_r[currColDisplay_w][7:0]    == PLATFORM_O) ? 1 : 0;
 
-
+*/
 //////////////////////////////////////////////////////////////////////////////////
 wire [9:0] disp_col_counter_w;
 assign disp_col_counter_w = px_i[9:0] + scroll_x_count_r;
@@ -428,6 +428,8 @@ always @ (posedge clk_i) begin
         mapRAM_tail_r           <= 0;
         mapRAM_head_r           <= 10;
         screenRefreshPrev_r     <= 0;
+        abs_x0_curr_r           <= 0;
+        abs_x_max_curr_r        <= MAX_X_CNT;
     end 
     else begin
         screenRefreshPrev_r <= screenRefresh_i;
@@ -601,6 +603,9 @@ bg_rom MR3 (.clk_i(clk_i), .addr(bg_tile_addr_w), .color_o(bg_tile_color_w));
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
+assign abs_x_max_curr_o = abs_x_max_curr_r;
+assign abs_x0_curr_o = abs_x0_curr_r;
+
 
 assign map_region_w = disp_active_i && (py_i > (LEVEL3 - 1)) ? 1 : 0;
 assign map_disp_active = (map_region_w || bg_region_w);

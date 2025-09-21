@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 09/10/2023 
+// Create Date: 09/10/2025 
 // Design Name: 
 // Module Name: MoonGameProjectileManager
 // Project Name: 
@@ -31,7 +31,7 @@ module MoonGameProjectileManager #(
     input [10:0] pix_x, pix_y, 
     input [9:0]player_x_i, player_y_i,
     
-	output playerLaser_active_o, test_o,
+	output playerLaser_active_o, //test_o,
     output [11:0] color_o
 	
     );
@@ -42,9 +42,6 @@ localparam LASER_IDLE   = 2'b00,
            LASER_ACTIVE = 2'b01,
            LASER_DONE   = 2'b10;         
 
-
-localparam DIR_FWD  = 1,
-           DIR_RVS  = 0;
 //////////////////////////////////////////////////////////////////////////////////
 localparam  LASER_X_F_OFFSET= 54,
             LASER_X_R_OFFSET= 7,
@@ -300,7 +297,6 @@ always @(posedge clk_i) begin
 
 end 
 
-assign test_o = laser_st_r[1] == LASER_ACTIVE ? 1 : 0;
 assign playerLaser_active_o = (playerLaser_color != GRN) ? |playerLaser_active_w : FALSE;  	
 assign color_o 		= |playerLaser_active_w ? playerLaser_color : GRN;
 	

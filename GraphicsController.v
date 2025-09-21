@@ -36,9 +36,9 @@ module GraphicsController #(
 reg [11:0] color_r;
 
 // WIRES
-wire moonROM_busy_w;
+wire moonROM_busy_w, moonbotActive_w;
 wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
-wire [MAPMEM_BITS-1:0] mapROM_current_bytes_w;
+wire [3:0] mapROM_current_bytes_w;
 wire [MAP_X_ABS_BITS:0]abs_x_max_curr_w, abs_x0_curr_w;
 
 wire player_fire_w, 
@@ -155,7 +155,7 @@ assign logoAddr_w       = {logoRow_w, logoCol_w};
 wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 
 wire[3:0] test_w, col_wire;
-wire test_w2;
+wire [11:0]test_w2;
 wire[7:0] obj_wire;
 MoonGameMapEngine MGME
                (.clk_i(clk100MHz_i), .rst_i(rst_i), 
@@ -197,7 +197,7 @@ MoonGameCollisionDetection MGCD
                 .currColDisplay_i(currColDisplay_w),
                 .mapDataRAM_i(mapDataRAM_w),
                 .grounded_i(grounded_w),
-                .barrier_object_r(test_w), .player_col_r(col_wire), .next_obj(obj_wire),
+                .player_col_r(col_wire), //.next_obj(obj_wire),
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
                 //.surface_object_o(), .barrier_object_o());	
 MoonGameProjectileManager MGPM
@@ -207,9 +207,24 @@ MoonGameProjectileManager MGPM
                 .player_dir_i(player_dir_w),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .pix_x(px_i), .pix_y(py_i),
-                .playerLaser_active_o(playerLaser_active_w), .test_o(test_w2),
+                .playerLaser_active_o(playerLaser_active_w), //.test_o(test_w2),
                 .color_o(player_laser_color_w));
- 
+                
+MoonbotController MMGBOT
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
+                .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .frameRefresh_i(frameLoaded_w), 
+                .player_dir_i(player_dir_w),
+                .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .pix_x(px_i), .pix_y(py_i),
+                .mapROM_current_bytes_i(mapROM_current_bytes_w),
+                .abs_x_max_curr_i(abs_x_max_curr_w), 
+                .abs_x0_curr_i(abs_x0_curr_w),        
+                .moonROM_busy_o(moonROM_busy_w),
+                .moonROM_addr_o(moonROM_addr_w),    
+                //.botaddr0(test_w2),
+                .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
+                .color_o(moonbot_color_w)); 
 // char controller
 
 // text controller   
@@ -224,7 +239,7 @@ bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w
 always@(*) begin
     color_r = BLACK;
     if(~disp_active_i) begin
-        color_r <= BLACK;
+        color_r = BLACK;
     end
     // DEBUG /////////////////////////////////
     else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
@@ -240,18 +255,45 @@ always@(*) begin
         color_r = (test_w[0] == TRUE) ? WHITE : RED;
     end 
     //
+    /*
     else if (px_i > 2 && px_i < 6 && py_i >24 && py_i < 28) begin 
-        color_r = (col_wire[3] == TRUE) ? WHITE : RED;
+        color_r = (test_w2[11] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >24 && py_i < 28) begin 
-        color_r = (col_wire[2] == TRUE) ? WHITE : RED;
+        color_r = (test_w2[10] == TRUE) ? WHITE : RED;
     end  
     else if (px_i > 22 && px_i < 26 && py_i >24 && py_i < 28) begin 
-        color_r = (col_wire[1] == TRUE) ? WHITE : RED;
+        color_r = (test_w2[9] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 32 && px_i < 36 && py_i >24 && py_i < 28) begin 
-        color_r = (col_wire[0] == TRUE) ? WHITE : RED;
+        color_r = (test_w2[8] == TRUE) ? WHITE : RED;
     end 
+    
+    else if (px_i > 42 && px_i < 46 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[7] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 52 && px_i < 56 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[6] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 62 && px_i < 66 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[5] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 72 && px_i < 76 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[4] == TRUE) ? WHITE : RED;
+    end 
+    else if (px_i > 82 && px_i < 86 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[3] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 92 && px_i < 96 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[2] == TRUE) ? WHITE : RED;
+    end  
+    else if (px_i > 102 && px_i < 106 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[1] == TRUE) ? WHITE : RED;
+    end    
+    else if (px_i > 112 && px_i < 116 && py_i >24 && py_i < 28) begin 
+        color_r = (test_w2[0] == TRUE) ? WHITE : RED;
+    end
+    */
     //
     else if (px_i > 2 && px_i < 6 && py_i >36 && py_i < 40) begin 
         color_r = (obj_wire[7] == TRUE) ? WHITE : RED;
@@ -288,6 +330,9 @@ always@(*) begin
     else if(char_active_w) begin
         color_r = char_color_w;
     end
+    else if (moonbotActive_w) begin 
+        color_r = moonbot_color_w;
+    end    
 
     else if (gameState_i == MG_PLAY_LEVEL) begin
         color_r =  playerLaser_active_w ? player_laser_color_w :

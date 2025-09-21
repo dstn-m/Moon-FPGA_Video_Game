@@ -55,8 +55,8 @@ localparam state_LEVEL 	 = 2'b00;
 localparam state_JUMPING = 2'b01;
 localparam state_FALLING = 2'b10;
 
-localparam DIR_FWD  = 1,
-           DIR_RVS  = 0;
+//localparam DIR_FWD  = 1,
+//           DIR_RVS  = 0;
 //////////////////////////////////////////////////////////////////////////////////
 reg jump_prev;
 wire jump_pulse;

@@ -20,7 +20,7 @@
 
 parameter MAP_MAX_COLS     = 512,   // max possible address 
 parameter MAP_MAX_ADDR     = 35,    // max address populated
-parameter MAP_MEM_SIZE     = 6,
+parameter MAP_MEM_SIZE     = 8,
 
 parameter COL_WIDTH    = 64,   // width of major columns 
 
