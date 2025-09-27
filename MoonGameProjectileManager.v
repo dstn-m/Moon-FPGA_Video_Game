@@ -47,15 +47,15 @@ localparam  LASER_X_F_OFFSET= 54,
             LASER_X_R_OFFSET= 7,
             LASER_Y_OFFSET  = 17;
            
-reg [1:0] laser_st_r[MAX_PLAYER_LASERS-1:0];//         = LASER_IDLE;      
-reg [1:0]laser_seq_timer_r[MAX_PLAYER_LASERS-1:0];//   = 0;
-reg laser_dir_r[MAX_PLAYER_LASERS-1:0];//              = DIR_FWD;     
-reg[9:0]  laser_x_r[MAX_PLAYER_LASERS-1:0],//          = 0, 
-          laser_y_r[MAX_PLAYER_LASERS-1:0];//          = 0; 
+reg [1:0] laser_st_r        [MAX_PLAYER_LASERS-1:0];//         = LASER_IDLE;      
+reg [1:0] laser_seq_timer_r [MAX_PLAYER_LASERS-1:0];//   = 0;
+reg       laser_dir_r       [MAX_PLAYER_LASERS-1:0];//              = DIR_FWD;     
+reg[9:0]  laser_x_r         [MAX_PLAYER_LASERS-1:0],//          = 0, 
+          laser_y_r         [MAX_PLAYER_LASERS-1:0];//          = 0; 
                
-wire[3:0] laser_col_w[MAX_PLAYER_LASERS-1:0];
-wire[4:0] laser_row_w[MAX_PLAYER_LASERS-1:0], 
-          laser_offset_w[MAX_PLAYER_LASERS-1:0];
+wire[3:0] laser_col_w       [MAX_PLAYER_LASERS-1:0];
+wire[4:0] laser_row_w       [MAX_PLAYER_LASERS-1:0], 
+          laser_offset_w    [MAX_PLAYER_LASERS-1:0];
 reg [MAX_PLAYER_LASERS-1:0] active_lasers_r = 0, 
                             laser_en_r = 0;          
 wire [MAX_PLAYER_LASERS-1:0]playerLaser_active_w;           
@@ -90,7 +90,7 @@ genvar gi;
 for (gi=0; gi<=(MAX_PLAYER_LASERS-1); gi=gi+1) begin : GEN_LASER
 
                     
-always @ (posedge clk_i) begin
+always @ (posedge clk_i) begin : LASER_FSM_
     if(rst_i) begin 
         laser_st_r[gi]        <= LASER_IDLE;
         laser_dir_r[gi]       <= DIR_FWD;

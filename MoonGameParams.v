@@ -56,6 +56,6 @@ parameter PLAYER_FRONT_OFFSET = 33,
 parameter MBOT_XY           = 64,
 parameter BOT_Y_OFFSET      = 64-4,
 parameter MBOT_X_INIT_OFFSET= 8,
-parameter MAX_BOT_CNT       = 63,
+parameter MAX_BOT_CNT       = 16,
 parameter MAX_BOT_CNT_BITS  = 8,
 parameter MAX_BOTS_PER_FRAME= 8

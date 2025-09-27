@@ -51,7 +51,7 @@ module MoonGameMapEngine #(
     output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
     output [3:0] mapROM_current_bytes_o,
-    output[MAP_X_ABS_BITS:0]abs_x_max_curr_o, abs_x0_curr_o,    
+    output[MAP_X_ABS_BITS-1:0]abs_x_max_curr_o, abs_x0_curr_o,    
     output [11:0] color_o
     );
 
@@ -122,11 +122,6 @@ assign LWR_RIGHT_w      = (objectCol_w  == 3) &&
 assign LWR_MID_w        = (objectRow_w > 0) &&
                           (objectCol_w > 0) &&
                           (objectCol_w < 3)     ? 1 : 0;
-                          
-//reg [3:0]surfaceActive_r = 0;                    // determine if the top of the object surface is active - use for grounding the player                                                       
-
-wire [1:0] activeLevel_w;
-assign activeLevel_w = ~py_offset_w[7:6];    // levels 0 - 3, 3 is highest so invert the value
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -168,7 +163,7 @@ reg [3:0]colDisplayNext_r;
 reg[5:0] scroll_x_count_r = 0,          // count of how many pixels the display has shifted - rolls over after 63 - scroll_x_increment
          scroll_x_count_next_r,
          scroll_x_count_prev_r = 0;
-reg[MAP_X_ABS_BITS:0] abs_x_max_curr_r  = MAX_X_CNT, 
+reg[MAP_X_ABS_BITS-1:0] abs_x_max_curr_r  = MAX_X_CNT, 
                       abs_x0_curr_r     = 0;
 wire map_region_w;
 
@@ -189,20 +184,25 @@ reg[3:0] loadingAddrOffset_r = 0,
          loadingAddrOffsetNext_r;
 
 
-reg [MAPMEM_BITS-1:0] mapDataRAM_r[0:DISPLAY_COLS];
+
 
 wire[MAPMEM_BITS-1:0] map_ROM_data_w;
-reg [MAPMEM_BITS-1:0] mapRAM_tail_r = 0, mapRAM_head_r = 10;
+reg [MAPMEM_BITS-1:0] mapRAM_tail_r = 0, 
+                      mapRAM_head_r = 10;
 
 wire[MAP_MEM_SIZE-1:0] mapCurrMemAddr_w;
 assign mapCurrMemAddr_w = moonROM_busy_i == TRUE ?  moonROM_addr_i :                        // moon bot controller gets initial control to read the ROM
                                                     mapRAM_tail_r + loadingAddrOffset_r;    // else read the ROM for gameplay 
 
+reg [MAPMEM_BITS-1:0] mapDataRAM_r[0:DISPLAY_COLS];
 // pack the output with contents of RAM
 assign mapDataRAM_o = {mapDataRAM_r[10],mapDataRAM_r[9],mapDataRAM_r[8],
                        mapDataRAM_r[7], mapDataRAM_r[6],mapDataRAM_r[5],
                        mapDataRAM_r[4], mapDataRAM_r[3],mapDataRAM_r[2],
                        mapDataRAM_r[1], mapDataRAM_r[0]};
+
+wire [1:0] activeLevel_w;
+assign activeLevel_w = ~py_offset_w[7:6];    // levels 0 - 3, 3 is highest so invert the value
 
 // object wires 
 wire[OBJECT_BITS-1:0] currentObject_w;
@@ -236,9 +236,8 @@ reg emptyTile_r = 0;
 gnd_tile_rom MR2 (.clk_i(clk_i), .addr(tile_addr_w), .color_o(map_tile_color));
 ///////////////////////////////////
 // OBJECT CONSTRUCTOR
-// assign display tile and orientation based on map object
+// assign display tile and orientation based on current map object
 //////////////////////////////////////////////////////////////////////////////////
-
 
 always @(*) begin
     emptyTile_r  = 0;
@@ -436,15 +435,18 @@ always @ (posedge clk_i) begin
         tile_addr_set_r     <= tile_addr_r;
         case (frame_st_r) 
             INIT_WAIT_ST : begin 
+            // initial buffer state 
                 frame_st_r      <= DISP_FRAME_ST;   
             end 
             DISP_FRAME_ST : begin 
+            // wait until end of frame to process regs 
                 if(endOfFrame_w) 
                     frame_st_r  <= SCROLL_INCR_ST; 
                 else 
                     frame_st_r  <= DISP_FRAME_ST;                                 
             end 
             SCROLL_INCR_ST : begin 
+            // increment scroll and abs address counters 
                 if (fwd_w) begin     
                     scroll_x_count_r <= scroll_x_count_r + SCROLL_X_INCR;   
                     abs_x_max_curr_r <= abs_x_max_curr_r + SCROLL_X_INCR; 
@@ -463,12 +465,14 @@ always @ (posedge clk_i) begin
                     
                 frame_st_r <= MEM_INC_ST;
             end 
+            
             MEM_INC_ST : begin 
+            // increment mem address if conditions are valid 
                 if ((scroll_x_count_r == (COL_WIDTH - SCROLL_X_INCR)) && rvs_w) begin // was 0
                     mapRAM_tail_r <= mapRAM_tail_r - 1;
                     mapRAM_head_r <= mapRAM_head_r - 1;
                 end
-                else if ((scroll_x_count_r == (0)) && fwd_w) begin//(COL_WIDTH - SCROLL_X_INCR)) && fwd_w) begin // next scroll_x_count will be 0
+                else if ((scroll_x_count_r == (0)) && fwd_w) begin
                     mapRAM_tail_r <= mapRAM_tail_r + 1;
                     mapRAM_head_r <= mapRAM_head_r + 1;
                 end
@@ -480,10 +484,11 @@ always @ (posedge clk_i) begin
                 frame_st_r <= LOAD_RAM_ST;
             end 
             LOAD_RAM_ST : begin 
-                // trigger the ramLoadState block to begin refreshing the RAM 
+            // trigger the ramLoadState block to begin refreshing the RAM 
                 frame_st_r <= EOF_WAIT_ST;
             end 
             EOF_WAIT_ST : begin 
+            
                 if(px_i == MAX_X_CNT && py_i == MAX_Y_CNT) 
                     frame_st_r <= DISP_FRAME_ST;
                 else 
@@ -501,6 +506,7 @@ assign endOfFrame_w = (screenRefresh_i & ~screenRefreshPrev_r) ? TRUE : FALSE;  
 reg frameLoaded_r = 0;
 assign frameLoaded_o = frameLoaded_r;
 
+// refresh RAM contents 
 always @(posedge clk_i) begin 
     if(rst_i) begin
         ramLoadState                             <= RAM_READY;  

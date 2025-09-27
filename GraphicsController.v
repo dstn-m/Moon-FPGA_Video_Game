@@ -39,7 +39,7 @@ reg [11:0] color_r;
 wire moonROM_busy_w, moonbotActive_w;
 wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
 wire [3:0] mapROM_current_bytes_w;
-wire [MAP_X_ABS_BITS:0]abs_x_max_curr_w, abs_x0_curr_w;
+wire [MAP_X_ABS_BITS-1:0]abs_x_max_curr_w, abs_x0_curr_w;
 
 wire player_fire_w, 
      playerLaser_active_w, 
