@@ -46,7 +46,7 @@ module MoonGameMapEngine #(
     input [MAP_MEM_SIZE-1:0] moonROM_addr_i,
     input [10:0] px_i, py_i,
     input collision_right_i, collision_left_i,
-    output map_disp_active, frameLoaded_o, 
+    output map_disp_active, frameLoaded_o, moonROM_ready_o,
     output [3:0] surfaceActive_o,
     output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
@@ -561,7 +561,23 @@ always @(posedge clk_i) begin
 
     end
 end
- 
+
+
+reg moonROM_ready_r;
+// ROM handshake 
+always @(posedge clk_i) begin 
+    if(rst_i) begin
+        moonROM_ready_r <= FALSE;
+    end
+    else begin
+        if(moonROM_busy_i) 
+            moonROM_ready_r <= TRUE;  
+        else
+            moonROM_ready_r <= FALSE; 
+    end
+end    
+
+assign moonROM_ready_o = moonROM_ready_r; 
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////

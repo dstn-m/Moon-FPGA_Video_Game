@@ -31,6 +31,7 @@ reg [10:0] addr_in;
 
 always @ (posedge clk_i) begin
     addr_in <= addr;            // latch in current address
+
 end    
     
 always @*

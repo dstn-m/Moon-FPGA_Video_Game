@@ -51,6 +51,8 @@ wire [MG_STATEBITS-1:0] mgState_w;
 wire [1:0] playerHealthCurr_w;
 wire rvs_en_w, fwd_en_w;
 reg[10:0] px_r, py_r;
+
+wire moonROM_busy_w;
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
@@ -60,7 +62,7 @@ GraphicsController GC (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i(rst_
                        .px_i(px_r), .py_i(py_r),
                        .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
                        .screenRefresh_i(screenRefresh_i),
-                       .disp_active_i(disp_active_i),
+                       .disp_active_i(disp_active_i), .moonROM_busy_o(moonROM_busy_w),
                        .gameState_i(mgState_w), .color_o(color_o));
 
 // L/R controller
@@ -102,7 +104,7 @@ always @(*) begin
         end        
         MG_SPLASH_SCRN: begin
             // PRESS ANY BUTTON TO PLAY GAME
-            if(fwd_i || rvs_i || jump_i || mid_i) begin            
+            if((fwd_i || rvs_i || jump_i || mid_i) && (~moonROM_busy_w)) begin            
                 mgStateNext_r <= MG_PLAY_LEVEL;
             end
             else begin

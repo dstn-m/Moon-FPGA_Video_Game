@@ -42,10 +42,10 @@ module MoonGameCollisionDetection #(
 	output collision_right_o, collision_left_o 
     );    
 
-reg [3:0] //player_col_r = 0, // active column where the player sprite is
-          col_left_r = 0,   // column to left of player sprite 
-          col_right_r = 0;  // column to right of player sprite
-reg [3:0] surface_object_r = 0;//, 
+reg [3:0] //player_col_r = 0,       // active column where the player sprite is
+          col_left_r = 0,           // column to left of player sprite 
+          col_right_r = 0;          // column to right of player sprite
+reg [3:0] surface_object_r = 0;     //, 
 
 reg collision_left_r = FALSE, 
     collision_right_r = FALSE;

@@ -26,6 +26,7 @@ module GraphicsController #(
     input fwd_i, rvs_i, jump_i, mid_i,
     input disp_active_i, screenRefresh_i,
     input [MG_STATEBITS-1:0] gameState_i,
+    output moonROM_busy_o,
     output [11:0] color_o
     );
  
@@ -36,7 +37,7 @@ module GraphicsController #(
 reg [11:0] color_r;
 
 // WIRES
-wire moonROM_busy_w, moonbotActive_w;
+wire moonROM_busy_w, moonbotActive_w, moonROM_ready_w;
 wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
 wire [3:0] mapROM_current_bytes_w;
 wire [MAP_X_ABS_BITS-1:0]abs_x_max_curr_w, abs_x0_curr_w;
@@ -162,6 +163,7 @@ MoonGameMapEngine MGME
                 .disp_active_i(disp_active_i), 
                 .fwd_i(fwd_i), .rvs_i(rvs_i),
                 .moonROM_busy_i(moonROM_busy_w),
+                .moonROM_ready_o(moonROM_ready_w),
                 .moonROM_addr_i(moonROM_addr_w),
                 .px_i(px_i), .py_i(py_i), 
                 .collision_right_i(collision_right_w), 
@@ -221,12 +223,14 @@ MoonbotController MMGBOT
                 .abs_x_max_curr_i(abs_x_max_curr_w), 
                 .abs_x0_curr_i(abs_x0_curr_w),        
                 .moonROM_busy_o(moonROM_busy_w),
+                .moonROM_ready_i(moonROM_ready_w),
                 .moonROM_addr_o(moonROM_addr_w),    
                 //.botaddr0(test_w2),
+                .bot_damaged_i(bot_damaged_w),
                 .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
                 .color_o(moonbot_color_w)); 
 // char controller
-
+wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
 // text controller   
 MoonGameTextController 
     MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .textActive_o(text_active_w), .color_o(text_color_w));
@@ -352,6 +356,8 @@ always@(*) begin
         color_r = BLACK;
     end
 end
+
+assign moonROM_busy_o = moonROM_busy_w;
 
 assign color_o = color_r;
 
