@@ -27,27 +27,29 @@ module MoonGameProjectileManager #(
                               )
     (
     input clk_i, rst_i, fwd_i, rvs_i,
-    input frameRefresh_i, player_dir_i, fire_i,
-    input [10:0] pix_x, pix_y, 
+    input frameRefresh_i, player_dir_i, fire_i, laserImpact_i, bot_fire_i, bot_dir_i,
+    input [10:0] pix_x, pix_y, bot_x_i, bot_y_i,
     input [9:0]player_x_i, player_y_i,
-    
-	output playerLaser_active_o, //test_o,
+    output [7:0] test_o,
+	output playerLaser_active_o, botLaser_active_o, //test_o,
     output [11:0] color_o
 	
     );
 
 localparam LASER_XY 	= 16;
 localparam LASER_X_INCR = 4;
-localparam LASER_IDLE   = 2'b00,
-           LASER_ACTIVE = 2'b01,
-           LASER_DONE   = 2'b10;         
+localparam LASER_IDLE   = 3'b000,
+           LASER_ACTIVE = 3'b001,
+           LASER_DONE   = 3'b010,
+           LASER_SETUP_0= 3'b011,
+           LASER_SETUP_1= 3'b100;
 
 //////////////////////////////////////////////////////////////////////////////////
 localparam  LASER_X_F_OFFSET= 54,
             LASER_X_R_OFFSET= 7,
             LASER_Y_OFFSET  = 17;
            
-reg [1:0] laser_st_r        [MAX_PLAYER_LASERS-1:0];//         = LASER_IDLE;      
+reg [2:0] laser_st_r        [MAX_PLAYER_LASERS-1:0];//         = LASER_IDLE;      
 reg [1:0] laser_seq_timer_r [MAX_PLAYER_LASERS-1:0];//   = 0;
 reg       laser_dir_r       [MAX_PLAYER_LASERS-1:0];//              = DIR_FWD;     
 reg[9:0]  laser_x_r         [MAX_PLAYER_LASERS-1:0],//          = 0, 
@@ -56,19 +58,54 @@ reg[9:0]  laser_x_r         [MAX_PLAYER_LASERS-1:0],//          = 0,
 wire[3:0] laser_col_w       [MAX_PLAYER_LASERS-1:0];
 wire[4:0] laser_row_w       [MAX_PLAYER_LASERS-1:0], 
           laser_offset_w    [MAX_PLAYER_LASERS-1:0];
-reg [MAX_PLAYER_LASERS-1:0] active_lasers_r = 0, 
+reg [MAX_PLAYER_LASERS-1:0] active_lasers_r = 0,                            
                             laser_en_r = 0;          
+reg [MAX_PLAYER_LASERS-1:0]playerLaser_impact_r = 0;
 wire [MAX_PLAYER_LASERS-1:0]playerLaser_active_w;           
 reg[8:0] playerLaser_addr_r;
 
 wire[11:0] playerLaser_color;   
+//////////////////////////////////////////////////////////////////////////////////
+localparam MAX_BOT_LASERS = 32;
+reg[10:0] bot_latch_x_r, bot_latch_y_r;
+reg [10:0] bot_laser_x0_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_y0_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_x1_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_y1_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_dx_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_dy_r     [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_x_curr_r [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_y_curr_r [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_err_r    [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_movx_r    [MAX_BOT_LASERS-1:0];
+reg [10:0] bot_laser_movy_r    [MAX_BOT_LASERS-1:0];
 
-  
+reg [MAX_BOT_LASERS-1:0] bot_laser_index_active_r = 0;
+reg [4:0] bot_laser_index_next_r = 0;
+reg [MAX_BOT_LASERS-1:0] bot_laser_en_r;
 
+reg [2:0] bot_laser_st_r        [MAX_BOT_LASERS-1:0];//         = LASER_IDLE;
+reg [4:0] bot_laser_seq_timer_r [MAX_BOT_LASERS-1:0];//   = 0;
+
+reg [MAX_BOT_LASERS-1:0]bot_laser_dir_r;
+reg bot_fire_i_prev_r;
+wire bot_fire_w;
+
+reg[7:0] botLaser_addr_r;
+
+wire[2:0] bot_laser_col_w       [MAX_BOT_LASERS-1:0];
+wire[3:0] bot_laser_row_w       [MAX_BOT_LASERS-1:0], 
+          bot_laser_offset_w    [MAX_BOT_LASERS-1:0];
+reg  [MAX_BOT_LASERS-1:0]bot_active_lasers_r;
+wire [MAX_BOT_LASERS-1:0]botLaser_active_w;
+
+wire[11:0] botLaser_color;
 ///////////////////////////////////
 // ROMS 
 ///////////////////////////////////
 playerLaser_rom P_LASER_ROM (.clk_i(clk_i), .addr(playerLaser_addr_r), .color_o(playerLaser_color));
+
+botLaser_rom    B_LASER_ROM (.clk_i(clk_i), .addr(botLaser_addr_r), .color_o(botLaser_color));
 //////////////////////////////////////////////////////////////////////
 integer init;
 initial begin 
@@ -80,6 +117,7 @@ initial begin
         laser_seq_timer_r[init] <= 0;
 
     end 
+    bot_laser_index_next_r <= 0;
 end 
 
 //////////////////////////////////////////////////////////////////////
@@ -92,18 +130,20 @@ for (gi=0; gi<=(MAX_PLAYER_LASERS-1); gi=gi+1) begin : GEN_LASER
                     
 always @ (posedge clk_i) begin : LASER_FSM_
     if(rst_i) begin 
-        laser_st_r[gi]        <= LASER_IDLE;
-        laser_dir_r[gi]       <= DIR_FWD;
-        laser_x_r[gi]         <= player_x_i + LASER_X_F_OFFSET;
-        laser_y_r[gi]         <= player_y_i + LASER_Y_OFFSET;
-        laser_seq_timer_r[gi] <= 0;
-        active_lasers_r[gi]   <= 0;
-        
+        laser_st_r[gi]              <= LASER_IDLE;
+        laser_dir_r[gi]             <= DIR_FWD;
+        laser_x_r[gi]               <= player_x_i + LASER_X_F_OFFSET;
+        laser_y_r[gi]               <= player_y_i + LASER_Y_OFFSET;
+        laser_seq_timer_r[gi]       <= 0;
+        active_lasers_r[gi]         <= 0;
+        playerLaser_impact_r[gi]    <= FALSE;
     end 
     else begin 
+        playerLaser_impact_r[gi] <= (laserImpact_i && playerLaser_active_w[gi]) ? TRUE : FALSE; // laser and bot overlap during display
         case(laser_st_r[gi])
             LASER_IDLE : begin
                 laser_seq_timer_r[gi] <= 0;
+                 
                 if (laser_en_r[gi]) begin 
                     laser_st_r[gi]          <= LASER_ACTIVE;
                     laser_dir_r[gi]         <= player_dir_i;
@@ -117,29 +157,36 @@ always @ (posedge clk_i) begin : LASER_FSM_
                     laser_st_r[gi] <= LASER_IDLE;   
             end 
             LASER_ACTIVE : begin 
-                if(frameRefresh_i) begin
-                    laser_seq_timer_r[gi] <= laser_seq_timer_r[gi] + 1;
-
-                    if(laser_x_r[gi] >= MAX_X_CNT) 
-                        laser_st_r[gi] <= LASER_DONE;     
-                    else begin                    
-                        laser_x_r[gi] <= (rvs_i) && (laser_dir_r[gi] == DIR_FWD) ? laser_x_r[gi] + LASER_X_INCR + SCROLL_X_INCR : 
-                                        (fwd_i) && (laser_dir_r[gi] == DIR_RVS) ? laser_x_r[gi] - LASER_X_INCR - SCROLL_X_INCR :
-                                                                      (laser_dir_r[gi] == DIR_FWD) ? laser_x_r[gi] + LASER_X_INCR : laser_x_r[gi] - LASER_X_INCR;
-                        laser_st_r[gi] <= LASER_ACTIVE;
+                if (playerLaser_impact_r[gi]) begin     // if laser contacted bot, end laser display
+                    laser_st_r[gi] <= LASER_DONE;
+                end
+                else begin 
+                    if(frameRefresh_i) begin            // update position at frame refresh
+                        laser_seq_timer_r[gi] <= laser_seq_timer_r[gi] + 1;
+    
+                        if(laser_x_r[gi] >= MAX_X_CNT) 
+                            laser_st_r[gi]  <= LASER_DONE;    
+                            
+                        else begin                    
+                            laser_x_r[gi]   <= (rvs_i) && (laser_dir_r[gi] == DIR_FWD) ? laser_x_r[gi] + LASER_X_INCR + SCROLL_X_INCR : 
+                                               (fwd_i) && (laser_dir_r[gi] == DIR_RVS) ? laser_x_r[gi] - LASER_X_INCR - SCROLL_X_INCR :
+                                                          (laser_dir_r[gi] == DIR_FWD) ? laser_x_r[gi] + LASER_X_INCR : laser_x_r[gi] - LASER_X_INCR;
+                            laser_st_r[gi]  <= LASER_ACTIVE;                                                   
+                        end 
                     end 
-                end 
+                end     
             end
             LASER_DONE : begin 
-                laser_st_r[gi] <= LASER_IDLE;   
-                active_lasers_r[gi]     <= FALSE;            
+                laser_st_r[gi]              <= LASER_IDLE;   
+                active_lasers_r[gi]         <= FALSE;  
+                 
             end 
             default : begin 
-                laser_st_r[gi]          <= LASER_IDLE;
-                laser_dir_r[gi]         <= player_dir_i;
-                laser_seq_timer_r[gi]   <= 0;   
-                laser_y_r[gi]           <= player_y_i + LASER_Y_OFFSET;                
-                laser_x_r[gi]           <= (player_dir_i == DIR_FWD) ? player_x_i + LASER_X_F_OFFSET : player_x_i - LASER_X_R_OFFSET;
+                laser_st_r[gi]              <= LASER_IDLE;
+                laser_dir_r[gi]             <= player_dir_i;
+                laser_seq_timer_r[gi]       <= 0;   
+                laser_y_r[gi]               <= player_y_i + LASER_Y_OFFSET;                
+                laser_x_r[gi]               <= (player_dir_i == DIR_FWD) ? player_x_i + LASER_X_F_OFFSET : player_x_i - LASER_X_R_OFFSET;
                 
             end 
         endcase 
@@ -159,6 +206,134 @@ assign playerLaser_active_w[gi] = (laser_st_r[gi] == LASER_ACTIVE) &&
                                 (pix_y >= laser_y_r[gi]) && (pix_y < (laser_y_r[gi] + LASER_XY))); 
                       
 end
+endgenerate 
+//////////////////////////////////////////////////////////////////////
+// BOT LASERS  
+ 
+
+
+reg[7:0] test_sig = 0;
+
+generate 
+genvar gii;
+for (gii=0; gii<=(MAX_BOT_LASERS-1); gii=gii+1) begin : GEN_BOT
+
+always @ (posedge clk_i) begin : BOT_LASER_FSM_
+    if(rst_i) begin 
+        bot_laser_st_r[gii]              <= LASER_IDLE;
+        bot_laser_dir_r[gii]             <= DIR_FWD;
+        //laser_x_r[gii]               <= player_x_i + LASER_X_F_OFFSET;
+        //laser_y_r[gii]               <= player_y_i + LASER_Y_OFFSET;
+        bot_laser_seq_timer_r[gii]       <= 0;
+        bot_active_lasers_r[gii]         <= 0;
+
+        //playerLaser_impact_r[gii]    <= FALSE;
+    end 
+    else begin 
+        //playerLaser_impact_r[gii] <= (laserImpact_i && playerLaser_active_w[gii]) ? TRUE : FALSE; // laser and bot overlap during display
+        case(bot_laser_st_r[gii])
+            LASER_IDLE : begin
+                bot_laser_seq_timer_r[gii] <= 0;
+                 
+                if (bot_laser_en_r[gii]) begin 
+                    bot_laser_st_r[gii]          <= LASER_SETUP_0;
+                    bot_laser_dir_r[gii]         <= bot_dir_i;
+                    bot_laser_seq_timer_r[gii]   <= 0;       
+                    bot_laser_y0_r[gii]           <= bot_latch_y_r;         
+                    bot_laser_x0_r[gii]           <= bot_latch_x_r;
+                    bot_laser_y1_r[gii]           <= player_y_i;         
+                    bot_laser_x1_r[gii]           <= player_x_i;
+                    bot_laser_y_curr_r[gii]           <= bot_latch_y_r;         
+                    bot_laser_x_curr_r[gii]           <= bot_latch_x_r;
+                    // SET ACTIVE SIGNAL HIGH
+                    bot_active_lasers_r[gii]     <= TRUE;
+                    
+
+            
+                end 
+                else
+                    bot_laser_st_r[gii] <= LASER_IDLE;   
+            end 
+            LASER_ACTIVE : begin 
+                //if (playerLaser_impact_r[gii]) begin     // if laser contacted bot, end laser display
+                //    //bot_laser_st_r[gii] <= LASER_DONE;
+                //end
+                //else begin 
+                    test_sig[gii] = 1;
+                    if(frameRefresh_i) begin            // update position at frame refresh
+                        bot_laser_seq_timer_r[gii] <= bot_laser_seq_timer_r[gii] + 1;
+    
+                        if((bot_laser_x_curr_r[gii] >= MAX_X_CNT || bot_laser_x_curr_r[gii] == 0) || 
+                            ((bot_laser_x_curr_r[gii] == bot_laser_x1_r[gii]) && (bot_laser_y_curr_r[gii] == bot_laser_y1_r[gii]))) begin
+                            bot_laser_st_r[gii]  <= LASER_DONE;    
+                        end    
+                        else begin    
+                            if (bot_laser_movx_r[gii]) begin
+                                bot_laser_x_curr_r[gii]  <= bot_laser_dir_r[gii] ? bot_laser_x_curr_r[gii]  + 1 : bot_laser_x_curr_r[gii]  - 1;
+                                bot_laser_err_r[gii]     <= bot_laser_err_r[gii] + bot_laser_dy_r[gii];
+                            end
+                            if (bot_laser_movy_r[gii]) begin
+                                bot_laser_y_curr_r[gii] <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y_curr_r[gii] + 1 : bot_laser_y_curr_r[gii] - 1;  // always down
+                                bot_laser_err_r[gii] <= bot_laser_err_r[gii] + bot_laser_dx_r[gii];
+                            end
+                            if (bot_laser_movx_r[gii] && bot_laser_movy_r[gii]) begin
+                                bot_laser_x_curr_r[gii] <= bot_laser_dir_r[gii] ? bot_laser_x_curr_r[gii] + 1 : bot_laser_x_curr_r[gii] - 1;
+                                bot_laser_y_curr_r[gii] <= bot_laser_y_curr_r[gii] + 1;
+                                bot_laser_err_r[gii] <= bot_laser_err_r[gii] + bot_laser_dx_r[gii] + bot_laser_dy_r[gii];
+                            end
+
+
+                        
+                            //bot_laser_x_curr_r[gii]   <= (rvs_i) && (bot_laser_dir_r[gii] == DIR_FWD) ? bot_laser_x_curr_r[gii] + LASER_X_INCR + SCROLL_X_INCR : 
+                            //                             (fwd_i) && (bot_laser_dir_r[gii] == DIR_RVS) ? bot_laser_x_curr_r[gii] - LASER_X_INCR - SCROLL_X_INCR :
+                            //                                        (bot_laser_dir_r[gii] == DIR_FWD) ? bot_laser_x_curr_r[gii] + LASER_X_INCR : bot_laser_x_curr_r[gii] - LASER_X_INCR;
+                            bot_laser_st_r[gii]  <= LASER_ACTIVE;                                                   
+                        end 
+                    end 
+                //end     
+            end
+            LASER_DONE : begin 
+                bot_laser_st_r[gii]              <= LASER_IDLE;   
+                bot_active_lasers_r[gii]         <= FALSE;  
+                 
+            end 
+            LASER_SETUP_0 : begin 
+                bot_laser_st_r[gii]          <= LASER_SETUP_1;  
+                bot_laser_dx_r[gii]              <= (bot_laser_x0_r[gii] < bot_laser_x1_r[gii]) ? bot_laser_x1_r[gii] - bot_laser_x0_r[gii] : bot_laser_x1_r[gii] - bot_laser_x0_r[gii];
+                bot_laser_dy_r[gii]              <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y1_r[gii] - bot_laser_y0_r[gii] : bot_laser_y1_r[gii] - bot_laser_y0_r[gii];
+                
+            end 
+            LASER_SETUP_1 : begin 
+                bot_laser_st_r[gii]          <= LASER_ACTIVE;
+                bot_laser_err_r[gii]         <= bot_laser_dx_r[gii] +   bot_laser_dy_r[gii];   
+            end 
+            default : begin 
+                bot_laser_st_r[gii]              <= LASER_IDLE;
+                bot_laser_dir_r[gii]             <= player_dir_i;
+                bot_laser_seq_timer_r[gii]       <= 0;   
+                
+                
+            end 
+        endcase 
+        
+              
+    
+        
+    end 
+end
+
+always @(*) begin
+    bot_laser_movx_r[gii] = (2*bot_laser_err_r[gii] >=  bot_laser_dy_r[gii]);
+    bot_laser_movy_r[gii] = (2*bot_laser_err_r[gii] <=  bot_laser_dx_r[gii]);
+end      
+assign bot_laser_offset_w[gii] = (&bot_laser_seq_timer_r[gii]) ? 8 : 0;
+assign bot_laser_col_w[gii] = pix_x - bot_laser_x_curr_r[gii];
+assign bot_laser_row_w[gii] = pix_y - bot_laser_y_curr_r[gii] + bot_laser_offset_w[gii];
+
+assign botLaser_active_w[gii] = (bot_laser_st_r[gii] == LASER_ACTIVE) &&
+                                ((pix_x >= bot_laser_x_curr_r[gii]) && (pix_x < (bot_laser_x_curr_r[gii] + 8)) &&
+                                 (pix_y >= bot_laser_y_curr_r[gii]) && (pix_y < (bot_laser_y_curr_r[gii] + 8))); 
+end                                 
 endgenerate 
 //////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////
@@ -297,7 +472,247 @@ always @(posedge clk_i) begin
 
 end 
 
+integer i;
+always @ (posedge clk_i) begin : BOT_ENABLE
+    if(rst_i) begin
+        bot_laser_index_next_r <= 0;
+        bot_laser_en_r              <= 0;
+        bot_fire_i_prev_r   <= 0;
+        bot_latch_x_r   <= 0;
+        bot_latch_y_r   <= 0;
+    end 
+    else begin
+        bot_fire_i_prev_r <= bot_fire_i;
+        bot_laser_en_r  <= 0;
+        bot_latch_x_r   <= bot_x_i;
+        bot_latch_y_r   <= bot_y_i;
+        
+        //if (bot_fire_w) begin 
+        //    bot_laser_en_r[bot_laser_index_next_r] <= TRUE;
+        //    bot_laser_index_next_r <= bot_laser_index_next_r + 1;
+        //end 
+        if (bot_fire_w) begin 
+            if (~bot_active_lasers_r[0]) begin
+                bot_laser_en_r [0] <= TRUE;   
+            end    
+            else if (~bot_active_lasers_r[1]) begin
+                bot_laser_en_r [1] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[2]) begin
+                bot_laser_en_r [2] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[3]) begin
+                bot_laser_en_r [3] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[4]) begin
+                bot_laser_en_r [4] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[5]) begin
+                bot_laser_en_r [5] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[6]) begin
+                bot_laser_en_r [6] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[7]) begin
+                bot_laser_en_r [7] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[8]) begin
+                bot_laser_en_r [8] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[9]) begin
+                bot_laser_en_r [9] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[10]) begin
+                bot_laser_en_r [10] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[11]) begin
+                bot_laser_en_r [11] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[12]) begin
+                bot_laser_en_r [12] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[13]) begin
+                bot_laser_en_r [13] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[14]) begin
+                bot_laser_en_r [14] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[15]) begin
+                bot_laser_en_r [15] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[16]) begin
+                bot_laser_en_r [16] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[17]) begin
+                bot_laser_en_r [17] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[18]) begin
+                bot_laser_en_r [18] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[19]) begin
+                bot_laser_en_r [19] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[20]) begin
+                bot_laser_en_r [20] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[21]) begin
+                bot_laser_en_r [21] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[22]) begin
+                bot_laser_en_r [22] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[23]) begin
+                bot_laser_en_r [23] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[24]) begin
+                bot_laser_en_r [24] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[25]) begin
+                bot_laser_en_r [25] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[26]) begin
+                bot_laser_en_r [26] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[27]) begin
+                bot_laser_en_r [27] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[28]) begin
+                bot_laser_en_r [28] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[29]) begin
+                bot_laser_en_r [29] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[30]) begin
+                bot_laser_en_r [30] <= TRUE;
+            end 
+            else if (~bot_active_lasers_r[31]) begin
+                bot_laser_en_r [31] <= TRUE;
+            end 
+        end
+        
+        if(botLaser_active_w[0]) begin
+            botLaser_addr_r <= {bot_laser_row_w[0], bot_laser_col_w[0]};        
+        end 
+        else if(botLaser_active_w[1]) begin
+            botLaser_addr_r <= {bot_laser_row_w[1], bot_laser_col_w[1]};
+        end 
+        else if(botLaser_active_w[2]) begin
+            botLaser_addr_r <= {bot_laser_row_w[2], bot_laser_col_w[2]};
+        end 
+        else if(botLaser_active_w[3]) begin
+            botLaser_addr_r <= {bot_laser_row_w[3], bot_laser_col_w[3]};
+        end 
+        else if(botLaser_active_w[4]) begin
+            botLaser_addr_r <= {bot_laser_row_w[4], bot_laser_col_w[4]};
+        end 
+        else if(botLaser_active_w[5]) begin
+            botLaser_addr_r <= {bot_laser_row_w[5], bot_laser_col_w[5]};
+        end 
+        else if(botLaser_active_w[6]) begin
+            botLaser_addr_r <= {bot_laser_row_w[6], bot_laser_col_w[6]};
+        end 
+        else if(botLaser_active_w[7]) begin
+            botLaser_addr_r <= {bot_laser_row_w[7], bot_laser_col_w[7]};
+        end
+        else if(botLaser_active_w[8]) begin
+            botLaser_addr_r <= {bot_laser_row_w[8], bot_laser_col_w[8]};
+        end 
+        else if(botLaser_active_w[9]) begin
+            botLaser_addr_r <= {bot_laser_row_w[9], bot_laser_col_w[9]};
+        end 
+        else if(botLaser_active_w[10]) begin
+            botLaser_addr_r <= {bot_laser_row_w[10], bot_laser_col_w[10]};
+        end 
+        else if(botLaser_active_w[11]) begin
+            botLaser_addr_r <= {bot_laser_row_w[11], bot_laser_col_w[11]};
+        end 
+        else if(botLaser_active_w[12]) begin
+            botLaser_addr_r <= {bot_laser_row_w[12], bot_laser_col_w[12]};
+        end 
+        else if(botLaser_active_w[13]) begin
+            botLaser_addr_r <= {bot_laser_row_w[13], bot_laser_col_w[13]};
+        end 
+        else if(botLaser_active_w[14]) begin
+            botLaser_addr_r <= {bot_laser_row_w[14], bot_laser_col_w[14]};
+        end 
+        else if(botLaser_active_w[15]) begin
+            botLaser_addr_r <= {bot_laser_row_w[15], bot_laser_col_w[15]};
+        end 
+        else if(botLaser_active_w[16]) begin
+            botLaser_addr_r <= {bot_laser_row_w[16], bot_laser_col_w[16]};
+        end 
+        else if(botLaser_active_w[17]) begin
+            botLaser_addr_r <= {bot_laser_row_w[17], bot_laser_col_w[17]};
+        end 
+        else if(botLaser_active_w[18]) begin
+            botLaser_addr_r <= {bot_laser_row_w[18], bot_laser_col_w[18]};
+        end 
+        else if(botLaser_active_w[19]) begin
+            botLaser_addr_r <= {bot_laser_row_w[19], bot_laser_col_w[19]};
+        end 
+        else if(botLaser_active_w[20]) begin
+            botLaser_addr_r <= {bot_laser_row_w[20], bot_laser_col_w[20]};
+        end 
+        else if(botLaser_active_w[21]) begin
+            botLaser_addr_r <= {bot_laser_row_w[21], bot_laser_col_w[21]};
+        end 
+        else if(botLaser_active_w[22]) begin
+            botLaser_addr_r <= {bot_laser_row_w[22], bot_laser_col_w[22]};
+        end 
+        else if(botLaser_active_w[23]) begin
+            botLaser_addr_r <= {bot_laser_row_w[23], bot_laser_col_w[23]};
+        end 
+        else if(botLaser_active_w[24]) begin
+            botLaser_addr_r <= {bot_laser_row_w[24], bot_laser_col_w[24]};
+        end 
+        else if(botLaser_active_w[25]) begin
+            botLaser_addr_r <= {bot_laser_row_w[25], bot_laser_col_w[25]};
+        end 
+        else if(botLaser_active_w[26]) begin
+            botLaser_addr_r <= {bot_laser_row_w[26], bot_laser_col_w[26]};
+        end 
+        else if(botLaser_active_w[27]) begin
+            botLaser_addr_r <= {bot_laser_row_w[27], bot_laser_col_w[27]};
+        end 
+        else if(botLaser_active_w[28]) begin
+            botLaser_addr_r <= {bot_laser_row_w[28], bot_laser_col_w[28]};
+        end 
+        else if(botLaser_active_w[29]) begin
+            botLaser_addr_r <= {bot_laser_row_w[29], bot_laser_col_w[29]};
+        end 
+        else if(botLaser_active_w[30]) begin
+            botLaser_addr_r <= {bot_laser_row_w[30], bot_laser_col_w[30]};
+        end 
+        else if(botLaser_active_w[31]) begin
+            botLaser_addr_r <= {bot_laser_row_w[31], bot_laser_col_w[31]};        
+        end
+        else begin
+            botLaser_addr_r <= 0;
+        end        
+        //for (i = 0; i < MAX_BOT_LASERS - 1; i = i + 1) begin 
+        //    if(bot_laser_st_r[i] == LASER_DONE) 
+        //        bot_laser_en_r[i] <= FALSE;     
+        //end 
+    
+        //for (i = 0; i < MAX_BOT_LASERS - 1; i = i + 1) begin 
+        //    
+        //    botLaser_addr_r[i] <= {bot_laser_row_w[i], bot_laser_col_w[i]}; 
+        //    
+        //    if(botLaser_active_w[i]) begin
+        //        botLaser_addr_r <= botLaser_addr_r[i];
+        //    end 
+        //   
+        //end
+    end 
+end 
+
+assign bot_fire_w = bot_fire_i & ~bot_fire_i_prev_r;
+
+assign botLaser_active_o    = (botLaser_color != GRN) ? |botLaser_active_w : FALSE;  
 assign playerLaser_active_o = (playerLaser_color != GRN) ? |playerLaser_active_w : FALSE;  	
-assign color_o 		= |playerLaser_active_w ? playerLaser_color : GRN;
-	
+assign color_o 		= |playerLaser_active_w ? playerLaser_color : 
+                      |botLaser_active_w ? botLaser_color : GRN;
+
+
+assign test_o = bot_active_lasers_r[7:0];	
 endmodule

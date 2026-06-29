@@ -54,7 +54,7 @@ parameter PLAYER_FRONT_OFFSET = 33,
 //////////////////////////
 //-- MOONBOTS 
 parameter MBOT_XY           = 64,
-parameter BOT_Y_OFFSET      = 64-4,
+parameter BOT_Y_OFFSET      = 64-3,
 parameter MBOT_X_INIT_OFFSET= 8,
 parameter MAX_BOT_CNT       = 8,
 parameter MAX_BOT_CNT_BITS  = 8,

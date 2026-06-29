@@ -68,6 +68,8 @@ wire [11:0] char_color_w,
             player_laser_color_w,
             moonbot_color_w;
 
+wire[10:0] bot_x_w, bot_y_w;
+wire botLaser_active_w, bot_dir_w;
 //////////////////////////////////////////////////////////////////////////////////
 // DRAW MOON DURING LEVEL PLAY
 //////////////////////////////////////////////////////////////////////////////////
@@ -146,6 +148,8 @@ assign logoRow_w        = (py_i - logoY_w) >> (LOGOSCALE>>1);
 assign logoAddr_w       = {logoRow_w, logoCol_w};
 
 //////////////////////////////////////////////////////////////////////////////////    
+wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
+wire bot_fire_w;
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
@@ -205,11 +209,17 @@ MoonGameCollisionDetection MGCD
 MoonGameProjectileManager MGPM
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
                 .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .laserImpact_i(bot_damaged_w),
                 .frameRefresh_i(frameLoaded_w), 
                 .player_dir_i(player_dir_w),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .bot_x_i(bot_x_w), .bot_y_i(bot_y_w),
+                .bot_fire_i(bot_fire_w),
+                .bot_dir_i(bot_dir_w),
                 .pix_x(px_i), .pix_y(py_i),
+                .test_o(obj_wire),
                 .playerLaser_active_o(playerLaser_active_w), //.test_o(test_w2),
+                .botLaser_active_o(botLaser_active_w),
                 .color_o(player_laser_color_w));
                 
 MoonbotController MMGBOT
@@ -218,6 +228,7 @@ MoonbotController MMGBOT
                 .frameRefresh_i(frameLoaded_w), 
                 .player_dir_i(player_dir_w),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .bot_x_o(bot_x_w), .bot_y_o(bot_y_w),
                 .pix_x(px_i), .pix_y(py_i),
                 .mapROM_current_bytes_i(mapROM_current_bytes_w),
                 .abs_x_max_curr_i(abs_x_max_curr_w), 
@@ -227,10 +238,12 @@ MoonbotController MMGBOT
                 .moonROM_addr_o(moonROM_addr_w),    
                 //.botaddr0(test_w2),
                 .bot_damaged_i(bot_damaged_w),
-                .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
+                .bot_fire_o(bot_fire_w),
+                .bot_dir_o(bot_dir_w),
+                .moonbotActive_o(moonbotActive_w), //.test_o(obj_wire),
                 .color_o(moonbot_color_w)); 
 // char controller
-wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
+
 // text controller   
 MoonGameTextController 
     MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .textActive_o(text_active_w), .color_o(text_color_w));
@@ -340,6 +353,7 @@ always@(*) begin
 
     else if (gameState_i == MG_PLAY_LEVEL) begin
         color_r =  playerLaser_active_w ? player_laser_color_w :
+                   botLaser_active_w    ? player_laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                    (map_active_w) ? game_map_color_w : 
                    BLACK;
