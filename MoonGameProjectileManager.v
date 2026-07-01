@@ -38,6 +38,7 @@ module MoonGameProjectileManager #(
 
 localparam LASER_XY 	= 16;
 localparam LASER_X_INCR = 4;
+localparam BOT_LASER_INC= 4;
 localparam LASER_IDLE   = 3'b000,
            LASER_ACTIVE = 3'b001,
            LASER_DONE   = 3'b010,
@@ -72,20 +73,25 @@ reg [10:0] bot_laser_x0_r     [MAX_BOT_LASERS-1:0];
 reg [10:0] bot_laser_y0_r     [MAX_BOT_LASERS-1:0];
 reg [10:0] bot_laser_x1_r     [MAX_BOT_LASERS-1:0];
 reg [10:0] bot_laser_y1_r     [MAX_BOT_LASERS-1:0];
-reg [10:0] bot_laser_dx_r     [MAX_BOT_LASERS-1:0];
-reg [10:0] bot_laser_dy_r     [MAX_BOT_LASERS-1:0];
+
 reg [10:0] bot_laser_x_curr_r [MAX_BOT_LASERS-1:0];
 reg [10:0] bot_laser_y_curr_r [MAX_BOT_LASERS-1:0];
-reg [10:0] bot_laser_err_r    [MAX_BOT_LASERS-1:0];
-reg [10:0] bot_laser_movx_r    [MAX_BOT_LASERS-1:0];
-reg [10:0] bot_laser_movy_r    [MAX_BOT_LASERS-1:0];
 
+reg signed [11:0] bot_laser_dx_r     [MAX_BOT_LASERS-1:0];
+reg signed [11:0] bot_laser_dy_r     [MAX_BOT_LASERS-1:0];
+reg signed [11:0] bot_laser_err_r    [MAX_BOT_LASERS-1:0];
+reg bot_laser_movx_r    [MAX_BOT_LASERS-1:0];
+reg bot_laser_movy_r    [MAX_BOT_LASERS-1:0];
+
+
+reg [MAX_BOT_LASERS-1:0]botLaserStart;
 reg [MAX_BOT_LASERS-1:0] bot_laser_index_active_r = 0;
-reg [4:0] bot_laser_index_next_r = 0;
 reg [MAX_BOT_LASERS-1:0] bot_laser_en_r;
 
 reg [2:0] bot_laser_st_r        [MAX_BOT_LASERS-1:0];//         = LASER_IDLE;
 reg [4:0] bot_laser_seq_timer_r [MAX_BOT_LASERS-1:0];//   = 0;
+reg [4:0] bot_laser_moves_r [MAX_BOT_LASERS-1:0];//   = 0;
+reg [4:0] bot_laser_move_lim_r [MAX_BOT_LASERS-1:0];
 
 reg [MAX_BOT_LASERS-1:0]bot_laser_dir_r;
 reg bot_fire_i_prev_r;
@@ -117,7 +123,7 @@ initial begin
         laser_seq_timer_r[init] <= 0;
 
     end 
-    bot_laser_index_next_r <= 0;
+
 end 
 
 //////////////////////////////////////////////////////////////////////
@@ -222,12 +228,11 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
     if(rst_i) begin 
         bot_laser_st_r[gii]              <= LASER_IDLE;
         bot_laser_dir_r[gii]             <= DIR_FWD;
-        //laser_x_r[gii]               <= player_x_i + LASER_X_F_OFFSET;
-        //laser_y_r[gii]               <= player_y_i + LASER_Y_OFFSET;
         bot_laser_seq_timer_r[gii]       <= 0;
         bot_active_lasers_r[gii]         <= 0;
-
-        //playerLaser_impact_r[gii]    <= FALSE;
+        bot_laser_moves_r[gii]              <= 0;
+        botLaserStart[gii]                  <= 0;
+        bot_laser_move_lim_r[gii]       <= 0;
     end 
     else begin 
         //playerLaser_impact_r[gii] <= (laserImpact_i && playerLaser_active_w[gii]) ? TRUE : FALSE; // laser and bot overlap during display
@@ -236,82 +241,100 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
                 bot_laser_seq_timer_r[gii] <= 0;
                  
                 if (bot_laser_en_r[gii]) begin 
-                    bot_laser_st_r[gii]          <= LASER_SETUP_0;
-                    bot_laser_dir_r[gii]         <= bot_dir_i;
-                    bot_laser_seq_timer_r[gii]   <= 0;       
-                    bot_laser_y0_r[gii]           <= bot_latch_y_r;         
-                    bot_laser_x0_r[gii]           <= bot_latch_x_r;
-                    bot_laser_y1_r[gii]           <= player_y_i;         
-                    bot_laser_x1_r[gii]           <= player_x_i;
-                    bot_laser_y_curr_r[gii]           <= bot_latch_y_r;         
-                    bot_laser_x_curr_r[gii]           <= bot_latch_x_r;
-                    // SET ACTIVE SIGNAL HIGH
-                    bot_active_lasers_r[gii]     <= TRUE;
-                    
-
-            
+                    bot_laser_st_r[gii]                 <= LASER_SETUP_0;       // calculate starting values                  
+                    bot_laser_seq_timer_r[gii]          <= 0;       
+                    bot_laser_y0_r[gii]                 <= bot_latch_y_r;       // start y
+                    bot_laser_x0_r[gii]                 <= bot_latch_x_r;       // start x 
+                    bot_laser_y1_r[gii]                 <= player_y_i + 30;     // aim for approx center of player     
+                    bot_laser_x1_r[gii]                 <= player_x_i + 30;
+                    bot_laser_y_curr_r[gii]             <= bot_latch_y_r;       // current y 
+                    bot_laser_x_curr_r[gii]             <= bot_latch_x_r;       // current x 
+                    bot_active_lasers_r[gii]            <= TRUE;                // activate laser 
+                    bot_laser_moves_r[gii]              <= 0;                   // start with loop counter at 0
+                    botLaserStart[gii]                  <= FALSE;               
+                    bot_laser_move_lim_r[gii]           <= (fwd_i || rvs_i) ? BOT_LASER_INC + SCROLL_X_INCR : BOT_LASER_INC;    // increase loop limit if screen scrolling 
                 end 
-                else
-                    bot_laser_st_r[gii] <= LASER_IDLE;   
+                else begin 
+                    bot_laser_st_r[gii]                 <= LASER_IDLE;   
+                    bot_active_lasers_r[gii]            <= FALSE;
+                end    
             end 
             LASER_ACTIVE : begin 
-                //if (playerLaser_impact_r[gii]) begin     // if laser contacted bot, end laser display
-                //    //bot_laser_st_r[gii] <= LASER_DONE;
-                //end
-                //else begin 
-                    test_sig[gii] = 1;
+                    // to utilize the line-drawing algorithm while also animating the bot lasers at a decent speed,
+                    // the algorithm is run several times at frame refresh to move the laser by several pixels per frame
+                    // 
+                    // the number of loop iterations (bot_laser_move_lim_r) is increased if the screen is actively scrolling 
+                    bot_active_lasers_r[gii]            <= TRUE;
+                    
                     if(frameRefresh_i) begin            // update position at frame refresh
-                        bot_laser_seq_timer_r[gii] <= bot_laser_seq_timer_r[gii] + 1;
-    
-                        if((bot_laser_x_curr_r[gii] >= MAX_X_CNT || bot_laser_x_curr_r[gii] == 0) || 
-                            ((bot_laser_x_curr_r[gii] == bot_laser_x1_r[gii]) && (bot_laser_y_curr_r[gii] == bot_laser_y1_r[gii]))) begin
-                            bot_laser_st_r[gii]  <= LASER_DONE;    
+                        bot_laser_seq_timer_r[gii]      <= bot_laser_seq_timer_r[gii] + 1;  // sequence timer used to animate the pulsing of the laser 
+                        botLaserStart[gii]              <= TRUE ;                           // laserStart is the signal that allows the loop to run 
+                        bot_laser_st_r[gii]             <= LASER_ACTIVE; 
+                    end
+                    if(botLaserStart[gii]) begin                                            // loop while laserStart is true 
+                        if((bot_laser_dir_r[gii]  && (bot_laser_x_curr_r[gii] >= bot_laser_x1_r[gii])) ||           // if x coordinate destination is reached/exceeded, go to next state  
+                           (~bot_laser_dir_r[gii] && (bot_laser_x_curr_r[gii] <= bot_laser_x1_r[gii]))) begin
+                            bot_laser_moves_r[gii]  <= 0;
+                            botLaserStart[gii]      <= FALSE;
+                            bot_laser_st_r[gii]     <= LASER_DONE;    
                         end    
-                        else begin    
-                            if (bot_laser_movx_r[gii]) begin
-                                bot_laser_x_curr_r[gii]  <= bot_laser_dir_r[gii] ? bot_laser_x_curr_r[gii]  + 1 : bot_laser_x_curr_r[gii]  - 1;
-                                bot_laser_err_r[gii]     <= bot_laser_err_r[gii] + bot_laser_dy_r[gii];
-                            end
-                            if (bot_laser_movy_r[gii]) begin
-                                bot_laser_y_curr_r[gii] <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y_curr_r[gii] + 1 : bot_laser_y_curr_r[gii] - 1;  // always down
-                                bot_laser_err_r[gii] <= bot_laser_err_r[gii] + bot_laser_dx_r[gii];
-                            end
-                            if (bot_laser_movx_r[gii] && bot_laser_movy_r[gii]) begin
-                                bot_laser_x_curr_r[gii] <= bot_laser_dir_r[gii] ? bot_laser_x_curr_r[gii] + 1 : bot_laser_x_curr_r[gii] - 1;
-                                bot_laser_y_curr_r[gii] <= bot_laser_y_curr_r[gii] + 1;
-                                bot_laser_err_r[gii] <= bot_laser_err_r[gii] + bot_laser_dx_r[gii] + bot_laser_dy_r[gii];
-                            end
-
-
-                        
-                            //bot_laser_x_curr_r[gii]   <= (rvs_i) && (bot_laser_dir_r[gii] == DIR_FWD) ? bot_laser_x_curr_r[gii] + LASER_X_INCR + SCROLL_X_INCR : 
-                            //                             (fwd_i) && (bot_laser_dir_r[gii] == DIR_RVS) ? bot_laser_x_curr_r[gii] - LASER_X_INCR - SCROLL_X_INCR :
-                            //                                        (bot_laser_dir_r[gii] == DIR_FWD) ? bot_laser_x_curr_r[gii] + LASER_X_INCR : bot_laser_x_curr_r[gii] - LASER_X_INCR;
-                            bot_laser_st_r[gii]  <= LASER_ACTIVE;                                                   
+                        else begin                                                          // loop 
+                            if (bot_laser_moves_r[gii] == bot_laser_move_lim_r[gii]) begin  // loop limit reached, stop until next frame 
+                                botLaserStart[gii]      <= FALSE;
+                                bot_laser_st_r[gii]     <= LASER_ACTIVE; 
+                                bot_laser_moves_r[gii]  <= 0;                           
+                            end 
+                            else begin 
+                                botLaserStart[gii]      <= TRUE;                            // maintain laserStart 
+                                bot_laser_st_r[gii]  <= LASER_ACTIVE;                       // maintain state 
+                                bot_laser_moves_r[gii] <= bot_laser_moves_r[gii] + 1;       // increment loop counter 
+                                // increment x coordinate 
+                                if (bot_laser_movx_r[gii]) begin
+                                    bot_laser_x_curr_r[gii]  <= (bot_laser_dir_r[gii]) ? bot_laser_x_curr_r[gii]  + 1 : bot_laser_x_curr_r[gii]  - 1;
+                                    bot_laser_err_r[gii]     <= bot_laser_err_r[gii] + bot_laser_dy_r[gii];
+                                end
+                                // increment y coordinate 
+                                if (bot_laser_movy_r[gii]) begin
+                                    bot_laser_y_curr_r[gii] <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y_curr_r[gii] + 1 : bot_laser_y_curr_r[gii] - 1; 
+                                    bot_laser_err_r[gii]    <= bot_laser_err_r[gii] + bot_laser_dx_r[gii];
+                                end
+                                // increment x and y coordinates 
+                                if (bot_laser_movx_r[gii] && bot_laser_movy_r[gii]) begin
+                                    bot_laser_x_curr_r[gii] <= (bot_laser_dir_r[gii]) ? bot_laser_x_curr_r[gii] + 1 : bot_laser_x_curr_r[gii] - 1;
+                                    bot_laser_y_curr_r[gii] <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y_curr_r[gii] + 1 : bot_laser_y_curr_r[gii] - 1; 
+                                    bot_laser_err_r[gii]    <= bot_laser_err_r[gii] + bot_laser_dx_r[gii] + bot_laser_dy_r[gii];
+                                end
+                            end                                                  
                         end 
                     end 
                 //end     
             end
             LASER_DONE : begin 
-                bot_laser_st_r[gii]              <= LASER_IDLE;   
-                bot_active_lasers_r[gii]         <= FALSE;  
-                 
+                bot_laser_moves_r[gii]              <= 0;
+                bot_laser_seq_timer_r[gii]          <= 0; 
+                botLaserStart[gii]                  <= FALSE;
+                bot_laser_st_r[gii]                 <= LASER_IDLE;   
+                bot_active_lasers_r[gii]            <= FALSE;  
+                bot_laser_move_lim_r[gii]           <= 0; 
             end 
+            
             LASER_SETUP_0 : begin 
-                bot_laser_st_r[gii]          <= LASER_SETUP_1;  
-                bot_laser_dx_r[gii]              <= (bot_laser_x0_r[gii] < bot_laser_x1_r[gii]) ? bot_laser_x1_r[gii] - bot_laser_x0_r[gii] : bot_laser_x1_r[gii] - bot_laser_x0_r[gii];
-                bot_laser_dy_r[gii]              <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y1_r[gii] - bot_laser_y0_r[gii] : bot_laser_y1_r[gii] - bot_laser_y0_r[gii];
+                // calculate dx, dy, direction
+                bot_laser_st_r[gii]                 <= LASER_SETUP_1;  
+                bot_laser_dir_r[gii]                <= (bot_laser_x0_r[gii] < bot_laser_x1_r[gii]) ? 1 : 0;
+                bot_laser_dx_r[gii]                 <= (bot_laser_x0_r[gii] < bot_laser_x1_r[gii]) ? bot_laser_x1_r[gii] - bot_laser_x0_r[gii] : bot_laser_x0_r[gii] - bot_laser_x1_r[gii];
+                bot_laser_dy_r[gii]                 <= (bot_laser_y0_r[gii] < bot_laser_y1_r[gii]) ? bot_laser_y1_r[gii] - bot_laser_y0_r[gii] : bot_laser_y0_r[gii] - bot_laser_y1_r[gii];
                 
             end 
             LASER_SETUP_1 : begin 
-                bot_laser_st_r[gii]          <= LASER_ACTIVE;
-                bot_laser_err_r[gii]         <= bot_laser_dx_r[gii] +   bot_laser_dy_r[gii];   
+                // calculate starting error 
+                bot_laser_st_r[gii]                 <= LASER_ACTIVE;
+                bot_laser_err_r[gii]                <= bot_laser_dx_r[gii] + bot_laser_dy_r[gii];   
             end 
             default : begin 
-                bot_laser_st_r[gii]              <= LASER_IDLE;
-                bot_laser_dir_r[gii]             <= player_dir_i;
-                bot_laser_seq_timer_r[gii]       <= 0;   
-                
+                bot_laser_st_r[gii]                 <= LASER_IDLE;             
+                bot_laser_seq_timer_r[gii]          <= 0;   
+                bot_active_lasers_r[gii]            <= FALSE;
                 
             end 
         endcase 
@@ -325,8 +348,9 @@ end
 always @(*) begin
     bot_laser_movx_r[gii] = (2*bot_laser_err_r[gii] >=  bot_laser_dy_r[gii]);
     bot_laser_movy_r[gii] = (2*bot_laser_err_r[gii] <=  bot_laser_dx_r[gii]);
-end      
-assign bot_laser_offset_w[gii] = (&bot_laser_seq_timer_r[gii]) ? 8 : 0;
+end     
+ 
+assign bot_laser_offset_w[gii] = (bot_laser_seq_timer_r[gii] < 15) ? 8 : 0;
 assign bot_laser_col_w[gii] = pix_x - bot_laser_x_curr_r[gii];
 assign bot_laser_row_w[gii] = pix_y - bot_laser_y_curr_r[gii] + bot_laser_offset_w[gii];
 
@@ -475,7 +499,6 @@ end
 integer i;
 always @ (posedge clk_i) begin : BOT_ENABLE
     if(rst_i) begin
-        bot_laser_index_next_r <= 0;
         bot_laser_en_r              <= 0;
         bot_fire_i_prev_r   <= 0;
         bot_latch_x_r   <= 0;
@@ -488,7 +511,7 @@ always @ (posedge clk_i) begin : BOT_ENABLE
         bot_latch_y_r   <= bot_y_i;
         
         //if (bot_fire_w) begin 
-        //    bot_laser_en_r[bot_laser_index_next_r] <= TRUE;
+
         //    bot_laser_index_next_r <= bot_laser_index_next_r + 1;
         //end 
         if (bot_fire_w) begin 
@@ -689,20 +712,6 @@ always @ (posedge clk_i) begin : BOT_ENABLE
         else begin
             botLaser_addr_r <= 0;
         end        
-        //for (i = 0; i < MAX_BOT_LASERS - 1; i = i + 1) begin 
-        //    if(bot_laser_st_r[i] == LASER_DONE) 
-        //        bot_laser_en_r[i] <= FALSE;     
-        //end 
-    
-        //for (i = 0; i < MAX_BOT_LASERS - 1; i = i + 1) begin 
-        //    
-        //    botLaser_addr_r[i] <= {bot_laser_row_w[i], bot_laser_col_w[i]}; 
-        //    
-        //    if(botLaser_active_w[i]) begin
-        //        botLaser_addr_r <= botLaser_addr_r[i];
-        //    end 
-        //   
-        //end
     end 
 end 
 

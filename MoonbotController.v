@@ -109,11 +109,11 @@ localparam BOT_DIR_LEFT                 = 1,
 localparam BOT_WALK_INC                 = 1;          
            
 localparam BOT_ATTACK_X_THRESH  = COL_WIDTH*4; 
-localparam BOT_ATTACK_SEQ_CNT   = 3;
+localparam BOT_ATTACK_SEQ_CNT   = 8;
 
 localparam CRIT_HITS                    = 2;   
 localparam AIM_BIT                      = 10,
-           WAIT_BIT                     = 6;
+           WAIT_BIT                     = 1;
 
 localparam BOT_WALK_OFFSET_R1 = 0,
            BOT_WALK_OFFSET_R2 = 64,
@@ -629,7 +629,7 @@ always @ (posedge clk_i) begin
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_PROCESS_DYING   : begin
                 bot_dying_toggle_bit                            <= ~bot_dying_toggle_bit;
-                if(bot_buff_seq_counter_r[bot_buff_index_r] == 31) begin
+                if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin
                     bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;
                     bot_buff_process_st_r[bot_buff_index_r]     <=  BOT_SEQ_DEAD;
                 end 
@@ -687,9 +687,10 @@ always @ (posedge clk_i) begin
             
             case (bot_buff_attack_st_r[bot_buff_index_r])
                 BOT_AIM  : begin 
-                    color_flash_bits_r[AIM_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
-                    if(bot_buff_seq_counter_r[bot_buff_index_r] == 8) begin 
+                    color_flash_bits_r[AIM_BIT+1] <= (bot_buff_seq_counter_r[bot_buff_index_r]<4) ? ~color_flash_bits_r[AIM_BIT+1] : color_flash_bits_r[AIM_BIT+1];
+                    if(bot_buff_seq_counter_r[bot_buff_index_r] == BOT_ATTACK_SEQ_CNT) begin 
                     //if(bot_buff_seq_counter_r[bot_buff_index_r] == BOT_ATTACK_SEQ_CNT) begin  
+                        color_flash_bits_r[AIM_BIT+1]   <= 0;
                         bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
                         bot_buff_attack_st_r[bot_buff_index_r] <= BOT_FIRE;     
                     end
@@ -699,8 +700,8 @@ always @ (posedge clk_i) begin
                     end 
                 end
                 BOT_FIRE : begin 
-                    color_flash_bits_r[AIM_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
-                    if(bot_buff_seq_counter_r[bot_buff_index_r]== 8) begin  
+                    color_flash_bits_r[AIM_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 4) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
+                    if(bot_buff_seq_counter_r[bot_buff_index_r]== BOT_ATTACK_SEQ_CNT) begin  
                         bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
                         bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT;    
                         bot_fire_r  <= TRUE;                        
@@ -716,8 +717,8 @@ always @ (posedge clk_i) begin
                     bot_fire_dir_r  <= bot_buff_dir_r[bot_buff_index_r];
                 end 
                 BOT_WAIT : begin // wait interval between attacks 
-                    color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
-                    color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
+                    color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
+                    color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
                     if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin  
                         bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
                         bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT_2;     
@@ -729,8 +730,8 @@ always @ (posedge clk_i) begin
                     end 
                 end 
                 BOT_WAIT_2 : begin 
-                    color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
-                    color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r][0]/2) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
+                    color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
+                    color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
                     if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin  
                         bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
                         bot_buff_attack_st_r[bot_buff_index_r] <= BOT_AIM;     

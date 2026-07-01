@@ -620,7 +620,6 @@ assign bg_y_pixel_w = py_i[4:0] + bg_tile_y_offset_w;                           
 assign bg_tile_addr_w = {bg_y_pixel_w, bg_x_pixel_w};                                   // concatenate y and x pixel counts for address
 ///////////////////////////////////
 // BACKGROUND TILE ROM
-// rom output is asynchronous, updates immediately when input address is changed
 bg_rom MR3 (.clk_i(clk_i), .addr(bg_tile_addr_w), .color_o(bg_tile_color_w));
 
 //////////////////////////////////////////////////////////////////////////////////
