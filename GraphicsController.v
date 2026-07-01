@@ -188,6 +188,7 @@ MoonGamePlayerEngine MGPE
                 .surfaceActive_i(surfaceActive_w),
                 //.mapDataRAM_i(mapDataRAM_w),
                 .frameRefresh_i(frameLoaded_w), 
+                .botLaser_active_i(botLaser_active_w),
                 .fire_o(player_fire_w),
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
                 .player_dir_o(player_dir_w),

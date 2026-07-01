@@ -27,7 +27,7 @@ module MoonGamePlayerEngine #(
                               )
     (
     input clk_i, rst_i,
-    input frameRefresh_i, jump, fwd_i, rvs_i, fire_i,
+    input frameRefresh_i, jump, fwd_i, rvs_i, fire_i, botLaser_active_i,
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
     //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
@@ -85,7 +85,7 @@ reg [9:0] charx = CHAR_X_START,
 
 wire[5:0] char_offset;
 wire[12:0] char_addr;
-wire[11:0] char_color; 
+wire[11:0] char_color, char_color_w; 
 
 ///////////////////////////////////
 wire[9:0] legx;
@@ -96,7 +96,7 @@ wire[6:0] leg_row;
 wire[7:0] leg_offset;
 
 wire[11:0] leg_addr;
-wire [11:0] leg_color;
+wire [11:0] leg_color, leg_color_w;
 
 wire [10:0] foot_x_b, foot_x_f,
             foot_x_start_w, foot_x_stop_w;
@@ -107,6 +107,10 @@ localparam  WEAPON_IDLE     = 2'b00,
 localparam FLASH_X_OFFSET = 54,
            FLASH_Y_OFFSET = 17;
            
+localparam IMPACT_BIT   = 2;
+reg[11:0] damage_color_r = 0;
+reg [5:0] damage_timer_r = 0;    
+reg       damage_flag_r = 0;       
 reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
 reg [2:0] flash_seq_timer_r = 0;      
                  
@@ -123,6 +127,34 @@ reg[2:0] charstate_Curr, charstate_Next;
 reg player_dir = DIR_FWD;
 
 ///////////////////////////////////
+always @ (posedge clk_i) begin 
+    if(rst_i) begin
+        damage_color_r = 0;
+        damage_timer_r = 0; 
+        damage_flag_r = 0;      
+    end
+    else begin 
+        if(character_active_o && botLaser_active_i) begin 
+            damage_flag_r                   <= TRUE;
+            damage_timer_r                  <= 0;
+        end 
+        else if (frameRefresh_i && damage_flag_r) begin
+            damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
+            damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1] : damage_color_r [3:1];
+            if(&damage_timer_r) begin
+                damage_timer_r              <= 0;
+                damage_flag_r               <= 0;
+                damage_color_r              <= 0;
+            end 
+            else begin
+                damage_timer_r              <= damage_timer_r + 1;               
+            end         
+        end 
+    
+    end 
+
+end 
+
 ///////////////////////////////////
 /*
 wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
@@ -471,10 +503,13 @@ assign character_active_o = char_disp || leg_disp || flash_active_w;
 assign player_x_o = charx_w;
 assign player_y_o = chary;
 assign player_dir_o = player_dir;
+
+assign leg_color_w  = leg_color | damage_color_r;
+assign char_color_w = char_color | damage_color_r;
 	
 assign color_o 		= flash_active_w ? flash_color :
-                      char_disp  ? char_color :
-				      leg_disp   ? leg_color  :
+                      char_disp  ? char_color_w :
+				      leg_disp   ? leg_color_w  :
 				      GRN;
 	
 endmodule
