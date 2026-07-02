@@ -106,14 +106,16 @@ localparam  WEAPON_IDLE     = 2'b00,
             WEAPON_RECOIL   = 2'b10;
 localparam FLASH_X_OFFSET = 54,
            FLASH_Y_OFFSET = 17;
-           
+///////////////////////////////////           
 localparam IMPACT_BIT   = 2;
 reg[11:0] damage_color_r = 0;
 reg [5:0] damage_timer_r = 0;    
-reg       damage_flag_r = 0;       
+reg       damage_flag_r = 0, damage_flag_prev_r;      
+reg [3:0] damage_count_r = 0;  
+///////////////////////////////////
+
 reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
-reg [2:0] flash_seq_timer_r = 0;      
-                 
+reg [2:0] flash_seq_timer_r = 0;                   
 wire[9:0] flash_x_w, flash_y_w;
 wire[3:0] flash_col_w, flash_row_w;
 wire[8:0] flash_addr_w;
@@ -127,50 +129,53 @@ reg[2:0] charstate_Curr, charstate_Next;
 reg player_dir = DIR_FWD;
 
 ///////////////////////////////////
+//  DAMAGE CONTROL 
+//
+///////////////////////////////////
 always @ (posedge clk_i) begin 
     if(rst_i) begin
-        damage_color_r = 0;
-        damage_timer_r = 0; 
-        damage_flag_r = 0;      
+        damage_color_r  <= 0;
+        damage_timer_r  <= 0; 
+        damage_flag_r   <= 0; 
+        damage_flag_prev_r <= 0;
+        damage_count_r  <= 0; 
+
+        
     end
     else begin 
-        if(character_active_o && botLaser_active_i) begin 
-            damage_flag_r                   <= TRUE;
-            damage_timer_r                  <= 0;
-        end 
-        else if (frameRefresh_i && damage_flag_r) begin
-            damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
-            damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1] : damage_color_r [3:1];
-            if(&damage_timer_r) begin
-                damage_timer_r              <= 0;
-                damage_flag_r               <= 0;
-                damage_color_r              <= 0;
+        damage_flag_prev_r <= damage_flag_r;
+        damage_count_r <= (chary >= MAX_Y_CNT) ?                   PLAYER_MAX_DAMAGE :
+                          (damage_flag_r & ~ damage_flag_prev_r) ? damage_flag_r + 1 :
+                                                                   damage_count_r;
+ 
+ //       else begin 
+            if(character_active_o && botLaser_active_i) begin                 
+                damage_flag_r                   <= TRUE;
+                damage_timer_r                  <= 0;
             end 
-            else begin
-                damage_timer_r              <= damage_timer_r + 1;               
-            end         
+            else if (frameRefresh_i && damage_flag_r) begin
+                // animate character flashing when hit by a bot laser 
+                damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
+                damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1] : damage_color_r [3:1];
+                if(&damage_timer_r) begin
+                    damage_timer_r              <= 0;
+                    damage_flag_r               <= 0;
+                    damage_color_r              <= 0;
+                end 
+                else begin
+                    damage_timer_r              <= damage_timer_r + 1;               
+                end         
+            end 
+        //end
+
+        if(damage_count_r == PLAYER_MAX_DAMAGE) begin 
+            damage_color_r <= 12'b1010_1010_1010;
         end 
-    
     end 
 
 end 
 
-///////////////////////////////////
-/*
-wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
-// parse out the contents of the ram
-assign mapDataRAM_w[0] = mapDataRAM_i[(MAPMEM_BITS-1)   :0];               
-assign mapDataRAM_w[1] = mapDataRAM_i[(MAPMEM_BITS*2)-1 :MAPMEM_BITS];     
-assign mapDataRAM_w[2] = mapDataRAM_i[(MAPMEM_BITS*3)-1 :MAPMEM_BITS*2];   
-assign mapDataRAM_w[3] = mapDataRAM_i[(MAPMEM_BITS*4)-1 :MAPMEM_BITS*3];   
-assign mapDataRAM_w[4] = mapDataRAM_i[(MAPMEM_BITS*5)-1 :MAPMEM_BITS*4];   
-assign mapDataRAM_w[5] = mapDataRAM_i[(MAPMEM_BITS*6)-1 :MAPMEM_BITS*5];   
-assign mapDataRAM_w[6] = mapDataRAM_i[(MAPMEM_BITS*7)-1 :MAPMEM_BITS*6];   
-assign mapDataRAM_w[7] = mapDataRAM_i[(MAPMEM_BITS*8)-1 :MAPMEM_BITS*7];   
-assign mapDataRAM_w[8] = mapDataRAM_i[(MAPMEM_BITS*9)-1 :MAPMEM_BITS*8];   
-assign mapDataRAM_w[9] = mapDataRAM_i[(MAPMEM_BITS*10)-1:MAPMEM_BITS*9];   
-assign mapDataRAM_w[10] = mapDataRAM_i[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10];
-*/
+
 ///////////////////////////////////
 // ROMS 
 ///////////////////////////////////
@@ -297,25 +302,25 @@ always @ (posedge clk_i) begin
                                     (surfaceActive_i[2] == 1) ? LEVEL2 :
                                     (surfaceActive_i[1] == 1) ? LEVEL1 :
                                     (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                    MAX_Y_CNT;
+                                    MAX_Y_CNT + PLAYER_H;
                 end
                 else if (foot_y <= LEVEL2) begin   
                     tmp_ground <=   (surfaceActive_i[2] == 1) ? LEVEL2 :
                                     (surfaceActive_i[1] == 1) ? LEVEL1 :
                                     (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                    MAX_Y_CNT; 
+                                    MAX_Y_CNT + PLAYER_H; 
                 end
                 else if (foot_y <= LEVEL1) begin   
                     tmp_ground <=   (surfaceActive_i[1] == 1) ? LEVEL1 :
                                     (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                    MAX_Y_CNT; 
+                                    MAX_Y_CNT + PLAYER_H; 
                 end
                 else if (foot_y <= LEVEL0) begin   
                     tmp_ground <=   (surfaceActive_i[0] == 1) ? LEVEL0 :
-                                    MAX_Y_CNT;                 
+                                    MAX_Y_CNT + PLAYER_H;                 
                 end
                 else begin 
-                    tmp_ground <=   MAX_Y_CNT;                 
+                    tmp_ground <=   MAX_Y_CNT + PLAYER_H;                 
                 end
                 ///////////////////////////////////
                 // get highest ground point underneath the player foot 

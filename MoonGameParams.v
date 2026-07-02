@@ -33,7 +33,7 @@ parameter MG_BOSS_LEVEL     = 3'b011,
 parameter MG_PLAYERWIN      = 3'b100, 
 parameter MG_PLAYERLOST     = 3'b101,  
 parameter MG_GAMEOVER       = 3'b110,
-parameter MAX_PLAYER_LASERS = 16,
+
 
 //////////////////////////
 //-- DEFAULT COLORS 
@@ -50,6 +50,8 @@ parameter TRUE             = 1,
 parameter FALSE            = 0,
 
 parameter PLAYER_FRONT_OFFSET = 33,
+parameter MAX_PLAYER_LASERS = 16,
+parameter PLAYER_MAX_DAMAGE = 5,
 
 //////////////////////////
 //-- MOONBOTS 

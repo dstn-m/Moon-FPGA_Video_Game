@@ -78,18 +78,24 @@ localparam MOON_H            = 64;
 localparam MOON_X            = 350;
 localparam MOON_Y            = 64;
 localparam MOONSCALE         = 2;
+localparam MOON_SHIFT        = 4;
 
 wire [5:0] moon_col_w, moon_row_w;
 wire[11:0] moon_addr_w;
 wire moon_active_w;
 wire[11:0] moon_color_w;
 
-assign moon_col_w        = (px_i - MOON_X) >> (MOONSCALE>>1);
-assign moon_row_w        = (py_i - MOON_Y) >> (MOONSCALE>>1);
+reg [6:0] moon_adj_r = 0;
+reg [10:0] moon_x_r;
+reg [9:0] moon_y_r;
+
+
+assign moon_col_w        = (px_i - moon_x_r) >> (MOONSCALE>>1);
+assign moon_row_w        = (py_i - moon_y_r) >> (MOONSCALE>>1);
 
 assign moon_active_w    = (moon_color_w != GRN) && 
-                          (px_i > MOON_X) && (px_i < MOON_X + MOON_W*MOONSCALE) && 
-                          (py_i > MOON_Y) && (py_i < MOON_Y + MOON_H*MOONSCALE) ? 1 : 0;
+                          (px_i > moon_x_r) && (px_i < moon_x_r + MOON_W*MOONSCALE) && 
+                          (py_i > moon_y_r) && (py_i < moon_y_r + MOON_H*MOONSCALE) ? 1 : 0;
                           
 assign moon_addr_w = {moon_row_w, moon_col_w}; 
 //////////////////////////////////////////////////////////////////////////////////                        
@@ -126,10 +132,23 @@ end
 always @(posedge clk100MHz_i) begin
     if (rst_i) begin
         logoShift_r <= 0;
+        moon_adj_r  <= 0;
+        moon_x_r    <= MOON_X;
+        moon_y_r    <= MOON_Y;
     end
     else begin
-        if(frameLoaded_w)
+        if(frameLoaded_w) begin
             logoShift_r <= logoShift_r + 1;
+            moon_adj_r  <= moon_adj_r + 1;
+            if (&moon_adj_r) begin 
+                moon_x_r    <= moon_x_r - MOON_SHIFT;
+                moon_y_r    <= moon_y_r - MOON_SHIFT;;       
+            end 
+            else begin 
+                moon_x_r    <= moon_x_r;
+                moon_y_r    <= moon_y_r;
+            end 
+        end     
     end 
 end    
 ///////////////////////////////////
