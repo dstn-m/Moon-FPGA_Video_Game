@@ -65,7 +65,7 @@ wire [11:0] char_color_w,
             text_color_w, 
             game_map_color_w, 
             logo_color_w, 
-            player_laser_color_w,
+            laser_color_w,
             moonbot_color_w;
 
 wire[10:0] bot_x_w, bot_y_w;
@@ -78,24 +78,23 @@ localparam MOON_H            = 64;
 localparam MOON_X            = 350;
 localparam MOON_Y            = 64;
 localparam MOONSCALE         = 2;
-localparam MOON_SHIFT        = 4;
 
 wire [5:0] moon_col_w, moon_row_w;
 wire[11:0] moon_addr_w;
 wire moon_active_w;
 wire[11:0] moon_color_w;
 
-reg [6:0] moon_adj_r = 0;
+reg [3:0] moon_adj_r = 0;
 reg [10:0] moon_x_r;
 reg [9:0] moon_y_r;
 
 
-assign moon_col_w        = (px_i - moon_x_r) >> (MOONSCALE>>1);
-assign moon_row_w        = (py_i - moon_y_r) >> (MOONSCALE>>1);
+assign moon_col_w        = (px_i - MOON_X) >> (MOONSCALE>>1);
+assign moon_row_w        = (py_i - MOON_Y) >> (MOONSCALE>>1);
 
 assign moon_active_w    = (moon_color_w != GRN) && 
-                          (px_i > moon_x_r) && (px_i < moon_x_r + MOON_W*MOONSCALE) && 
-                          (py_i > moon_y_r) && (py_i < moon_y_r + MOON_H*MOONSCALE) ? 1 : 0;
+                          (px_i > MOON_X) && (px_i < MOON_X + MOON_W*MOONSCALE) && 
+                          (py_i > MOON_Y) && (py_i < MOON_Y + MOON_H*MOONSCALE) ? 1 : 0;
                           
 assign moon_addr_w = {moon_row_w, moon_col_w}; 
 //////////////////////////////////////////////////////////////////////////////////                        
@@ -132,22 +131,10 @@ end
 always @(posedge clk100MHz_i) begin
     if (rst_i) begin
         logoShift_r <= 0;
-        moon_adj_r  <= 0;
-        moon_x_r    <= MOON_X;
-        moon_y_r    <= MOON_Y;
     end
     else begin
         if(frameLoaded_w) begin
             logoShift_r <= logoShift_r + 1;
-            moon_adj_r  <= moon_adj_r + 1;
-            if (&moon_adj_r) begin 
-                moon_x_r    <= moon_x_r - MOON_SHIFT;
-                moon_y_r    <= moon_y_r - MOON_SHIFT;;       
-            end 
-            else begin 
-                moon_x_r    <= moon_x_r;
-                moon_y_r    <= moon_y_r;
-            end 
         end     
     end 
 end    
@@ -165,7 +152,58 @@ assign logoCol_w        = (px_i - logoX_w) >> (LOGOSCALE>>1);
 assign logoRow_w        = (py_i - logoY_w) >> (LOGOSCALE>>1);
 
 assign logoAddr_w       = {logoRow_w, logoCol_w};
+//////////////////////////////////////////////////////////////////////////////////
+// PLAYER LIFE INDICATORS 
+// Player has 5 lives per game. Display one orb per life
+//////////////////////////////////////////////////////////////////////////////////
+localparam LIFE_ORB_W            = 16;
+localparam LIFE_ORB_H            = 16;
+localparam LIFE_ORB_Y            = 8;
+localparam ORB_X_SEPARATION      = 24;
+localparam LIFE_ORB_1_X          = 500;
+localparam LIFE_ORB_2_X          = LIFE_ORB_1_X + ORB_X_SEPARATION;
+localparam LIFE_ORB_3_X          = LIFE_ORB_2_X + ORB_X_SEPARATION;
+localparam LIFE_ORB_4_X          = LIFE_ORB_3_X + ORB_X_SEPARATION;
+localparam LIFE_ORB_5_X          = LIFE_ORB_4_X + ORB_X_SEPARATION;
 
+
+wire [PLAYER_MAX_DAMAGE-1:0] damage_display_w;
+
+wire [3:0] orb_col_w, orb_row_w;
+wire[11:0] orb_addr_w;
+wire [PLAYER_MAX_DAMAGE-1:0] orb_active_w;
+wire[11:0] orb_color_w;
+
+assign orb_col_w        = (px_i < LIFE_ORB_2_X) ? (px_i - LIFE_ORB_1_X):
+                          (px_i < LIFE_ORB_3_X) ? (px_i - LIFE_ORB_2_X):
+                          (px_i < LIFE_ORB_4_X) ? (px_i - LIFE_ORB_3_X):
+                          (px_i < LIFE_ORB_5_X) ? (px_i - LIFE_ORB_4_X):
+                                                  (px_i - LIFE_ORB_5_X);
+assign orb_row_w        = (py_i - LIFE_ORB_Y);
+
+assign orb_active_w[PLAYER_MAX_DAMAGE-1]     = (orb_color_w != GRN) && 
+                                               (px_i > LIFE_ORB_1_X) && (px_i < LIFE_ORB_1_X + LIFE_ORB_W) && 
+                                               (py_i > LIFE_ORB_Y) &&   (py_i < LIFE_ORB_Y + LIFE_ORB_H) &&
+                                               damage_display_w[PLAYER_MAX_DAMAGE-1] ? 1 : 0;
+assign orb_active_w[PLAYER_MAX_DAMAGE-2]     = (orb_color_w != GRN) && 
+                                               (px_i > LIFE_ORB_2_X) && (px_i < LIFE_ORB_2_X + LIFE_ORB_W) && 
+                                               (py_i > LIFE_ORB_Y) &&   (py_i < LIFE_ORB_Y + LIFE_ORB_H) &&
+                                               damage_display_w[PLAYER_MAX_DAMAGE-2] ? 1 : 0;
+assign orb_active_w[PLAYER_MAX_DAMAGE-3]     = (orb_color_w != GRN) && 
+                                               (px_i > LIFE_ORB_3_X) && (px_i < LIFE_ORB_3_X + LIFE_ORB_W) && 
+                                               (py_i > LIFE_ORB_Y) &&   (py_i < LIFE_ORB_Y + LIFE_ORB_H) &&
+                                               damage_display_w[PLAYER_MAX_DAMAGE-3] ? 1 : 0;  
+assign orb_active_w[PLAYER_MAX_DAMAGE-4]     = (orb_color_w != GRN) && 
+                                               (px_i > LIFE_ORB_4_X) && (px_i < LIFE_ORB_4_X + LIFE_ORB_W) && 
+                                               (py_i > LIFE_ORB_Y) &&   (py_i < LIFE_ORB_Y + LIFE_ORB_H) &&
+                                               damage_display_w[PLAYER_MAX_DAMAGE-4] ? 1 : 0;    
+assign orb_active_w[PLAYER_MAX_DAMAGE-5]     = (orb_color_w != GRN) && 
+                                               (px_i > LIFE_ORB_5_X) && (px_i < LIFE_ORB_5_X + LIFE_ORB_W) && 
+                                               (py_i > LIFE_ORB_Y) &&   (py_i < LIFE_ORB_Y + LIFE_ORB_H) &&
+                                               damage_display_w[PLAYER_MAX_DAMAGE-5] ? 1 : 0;                                               
+                          
+assign orb_addr_w = {orb_row_w, orb_col_w}; 
+//////////////////////////////////////////////////////////////////////////////////   
 //////////////////////////////////////////////////////////////////////////////////    
 wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
 wire bot_fire_w;
@@ -212,7 +250,8 @@ MoonGamePlayerEngine MGPE
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
                 .player_dir_o(player_dir_w),
                 .char_body(char_body_w), .grounded_o(grounded_w),
-                .pix_x(px_i), .pix_y(py_i), .character_active_o(char_active_w), 
+                .pix_x(px_i), .pix_y(py_i), .character_active_o(char_active_w),  
+                .damage_display_o(damage_display_w),
                 .color_o(char_color_w));
 
 MoonGameCollisionDetection MGCD 
@@ -237,10 +276,10 @@ MoonGameProjectileManager MGPM
                 .bot_fire_i(bot_fire_w),
                 .bot_dir_i(bot_dir_w),
                 .pix_x(px_i), .pix_y(py_i),
-                .test_o(obj_wire),
+                //.test_o(obj_wire),
                 .playerLaser_active_o(playerLaser_active_w), //.test_o(test_w2),
                 .botLaser_active_o(botLaser_active_w),
-                .color_o(player_laser_color_w));
+                .color_o(laser_color_w));
                 
 MoonbotController MMGBOT
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
@@ -269,7 +308,8 @@ MoonGameTextController
     MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .textActive_o(text_active_w), .color_o(text_color_w));
     
 MoonGameLogo_rom MGLR (.clk_i(clk100MHz_i), .addr(logoAddr_w), .color_o(logo_color_w));
-bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w));       
+bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w));   
+lifeMoon_rom LMR (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_color_w));       
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // ASSIGN COLOR BASED ON ACTIVE GAME OBJECT
@@ -372,10 +412,11 @@ always@(*) begin
     end    
 
     else if (gameState_i == MG_PLAY_LEVEL) begin
-        color_r =  playerLaser_active_w ? player_laser_color_w :
-                   botLaser_active_w    ? player_laser_color_w :
+        color_r =  playerLaser_active_w ? laser_color_w :
+                   botLaser_active_w    ? laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                    (map_active_w) ? game_map_color_w : 
+                   orb_active_w ? orb_color_w :
                    BLACK;
     end
     /*

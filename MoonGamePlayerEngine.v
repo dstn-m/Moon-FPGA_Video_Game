@@ -30,6 +30,7 @@ module MoonGamePlayerEngine #(
     input frameRefresh_i, jump, fwd_i, rvs_i, fire_i, botLaser_active_i,
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
+    output [PLAYER_MAX_DAMAGE-1:0] damage_display_o,
     //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
     output fire_o, player_dir_o,
     output [9:0]player_x_o, player_y_o,
@@ -112,6 +113,7 @@ reg[11:0] damage_color_r = 0;
 reg [5:0] damage_timer_r = 0;    
 reg       damage_flag_r = 0, damage_flag_prev_r;      
 reg [3:0] damage_count_r = 0;  
+reg [PLAYER_MAX_DAMAGE - 1:0] damage_display_r = 5'b11111;
 ///////////////////////////////////
 
 reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
@@ -139,15 +141,18 @@ always @ (posedge clk_i) begin
         damage_flag_r   <= 0; 
         damage_flag_prev_r <= 0;
         damage_count_r  <= 0; 
-
+        damage_display_r <= 5'b11111;
         
     end
     else begin 
         damage_flag_prev_r <= damage_flag_r;
         damage_count_r <= (chary >= MAX_Y_CNT) ?                   PLAYER_MAX_DAMAGE :
-                          (damage_flag_r & ~ damage_flag_prev_r) ? damage_flag_r + 1 :
+                          (damage_flag_r & ~ damage_flag_prev_r) ? damage_count_r + 1 :
                                                                    damage_count_r;
- 
+        damage_display_r <= (chary >= MAX_Y_CNT) ?                 0:
+                            (damage_flag_r & ~ damage_flag_prev_r) ? damage_display_r >> 1 :
+                                                                     damage_display_r;
+        
  //       else begin 
             if(character_active_o && botLaser_active_i) begin                 
                 damage_flag_r                   <= TRUE;
@@ -156,7 +161,7 @@ always @ (posedge clk_i) begin
             else if (frameRefresh_i && damage_flag_r) begin
                 // animate character flashing when hit by a bot laser 
                 damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
-                damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1] : damage_color_r [3:1];
+                damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1]  : damage_color_r [3:1];
                 if(&damage_timer_r) begin
                     damage_timer_r              <= 0;
                     damage_flag_r               <= 0;
@@ -517,4 +522,6 @@ assign color_o 		= flash_active_w ? flash_color :
 				      leg_disp   ? leg_color_w  :
 				      GRN;
 	
+assign damage_display_o = damage_display_r; 
+
 endmodule

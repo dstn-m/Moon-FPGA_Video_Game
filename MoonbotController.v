@@ -628,14 +628,14 @@ always @ (posedge clk_i) begin
             end 
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_PROCESS_DYING   : begin
-                bot_dying_toggle_bit                            <= ~bot_dying_toggle_bit;
+                bot_dying_toggle_bit                            <= (bot_buff_seq_counter_r[bot_buff_index_r][2:0] & 3'b111) ? ~bot_dying_toggle_bit : bot_dying_toggle_bit;
                 if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin
                     bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;
                     bot_buff_process_st_r[bot_buff_index_r]     <=  BOT_SEQ_DEAD;
                 end 
                 else begin
                     bot_buff_seq_counter_r[bot_buff_index_r]    <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;
-                    bot_buff_process_st_r[bot_buff_index_r]     <= (bot_dying_toggle_bit) ? BOT_SEQ_DEAD : BOT_SEQ_WALK;
+                    bot_buff_process_st_r[bot_buff_index_r]     <= (bot_dying_toggle_bit) ? BOT_SEQ_DYING : BOT_SEQ_WALK;
                 end 
                                                  
                 botControllerState_r <= BOT_CTLR_REG_UPDATE;  
@@ -904,12 +904,14 @@ always @(*) begin
         inFrame_botID_r         <= inFrame_botID_e_r;
 end 
 
-assign bot_offset_e_w = bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DEAD ? BOT_DEAD_OFFSET : 
+assign bot_offset_e_w = bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
+                        bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET : 
                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 16)   ? BOT_WALK_OFFSET_L2 :
                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;
                        
-assign bot_offset_o_w = bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DEAD ? BOT_DEAD_OFFSET : 
+assign bot_offset_o_w = bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
+                        bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET :
                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 16)   ? BOT_WALK_OFFSET_L2 :
                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;

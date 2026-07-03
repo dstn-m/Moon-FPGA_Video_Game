@@ -93,8 +93,17 @@ wire [5:0] charHeight_w, charWidth_w, dispWidth_w;
 wire [3:0] textScale_w;
 
 // splash screen message
-reg [5:0]   startMsg [21:0];
-reg [5:0]   moonText [3:0];
+reg [5:0]   startMsg    [21:0];
+// game play messages 
+localparam moonGameTextLen = 99;
+localparam gameOverTextLen = 8;
+
+reg [5:0]   moonText    [3:0];
+
+reg [5:0]   gameOverMsg [gameOverTextLen:0];
+reg [5:0]   moonGameText[moonGameTextLen:0];
+
+
 
 initial begin
     // populate static text messages
@@ -107,7 +116,7 @@ initial begin
     startMsg[6]     = `A;
     startMsg[7]     = `N;
     startMsg[8]     = `Y;
-    startMsg[9]     = `SP;
+    startMsg[9]     = `SP;    
     startMsg[10]    = `K;
     startMsg[11]    = `E;
     startMsg[12]    = `Y;
@@ -125,74 +134,192 @@ initial begin
     moonText[1] = `O;
     moonText[2] = `O;
     moonText[3] = `N;
-     
-end
-
+/*
+    gameOverMsg[0]     = `G;
+    gameOverMsg[1]     = `A;
+    gameOverMsg[2]     = `M;
+    gameOverMsg[3]     = `E;
+    gameOverMsg[4]     = `SP;
+    gameOverMsg[5]     = `O;
+    gameOverMsg[6]     = `V;
+    gameOverMsg[7]     = `E;
+    gameOverMsg[8]     = `R;
+    
+    moonGameText[0]     = `Y;
+    moonGameText[1]     = `O;
+    moonGameText[2]     = `U;
+    moonGameText[3]     = `SP;
+    moonGameText[4]     = `A;
+    moonGameText[5]     = `R;
+    moonGameText[6]     = `E;
+    moonGameText[7]     = `SP;
+    moonGameText[8]     = `S;
+    moonGameText[9]     = `T;
+    moonGameText[10]    = `R;
+    moonGameText[11]    = `A;
+    moonGameText[12]    = `N;
+    moonGameText[13]    = `D;
+    moonGameText[14]    = `E;
+    moonGameText[15]    = `D;
+    moonGameText[16]    = `SP;
+    moonGameText[17]    = `O;
+    moonGameText[18]    = `N;
+    moonGameText[19]    = `SP; 
+    moonGameText[20]    = `T;
+    moonGameText[21]    = `H;
+    moonGameText[22]    = `E;
+    moonGameText[23]    = `SP;
+    moonGameText[24]    = `D;
+    moonGameText[25]    = `R;
+    moonGameText[26]    = `E;
+    moonGameText[27]    = `A;
+    moonGameText[28]    = `D;
+    moonGameText[29]    = `E; 
+    moonGameText[30]    = `D;
+    moonGameText[31]    = `SP;
+    moonGameText[32]    = `M;
+    moonGameText[33]    = `O;
+    moonGameText[34]    = `O;
+    moonGameText[35]    = `N;
+    moonGameText[36]    = `SP;
+    moonGameText[37]    = `F;
+    moonGameText[38]    = `I;
+    moonGameText[39]    = `G; 
+    moonGameText[40]    = `H;    
+    moonGameText[41]    = `T;
+    moonGameText[42]    = `SP;
+    moonGameText[43]    = `T;
+    moonGameText[44]    = `H;
+    moonGameText[45]    = `E;
+    moonGameText[46]    = `SP;
+    moonGameText[47]    = `M;
+    moonGameText[48]    = `O;
+    moonGameText[49]    = `O;    
+    moonGameText[50]    = `N;    
+    moonGameText[51]    = `B;
+    moonGameText[52]    = `O;
+    moonGameText[53]    = `T;
+    moonGameText[54]    = `S;
+    moonGameText[55]    = `SP;
+    moonGameText[56]    = `A;
+    moonGameText[57]    = `N;
+    moonGameText[58]    = `D;
+    moonGameText[59]    = `SP;     
+    moonGameText[60]    = `U;    
+    moonGameText[61]    = `S;
+    moonGameText[62]    = `E;
+    moonGameText[63]    = `SP;
+    moonGameText[64]    = `T;
+    moonGameText[65]    = `H;
+    moonGameText[66]    = `E;
+    moonGameText[67]    = `I;
+    moonGameText[68]    = `R;
+    moonGameText[69]    = `SP;     
+    moonGameText[70]    = `E;    
+    moonGameText[71]    = `N;
+    moonGameText[72]    = `E;
+    moonGameText[73]    = `R;
+    moonGameText[74]    = `G;
+    moonGameText[75]    = `Y;
+    moonGameText[76]    = `SP;
+    moonGameText[77]    = `T;
+    moonGameText[78]    = `O;
+    moonGameText[79]    = `SP;     
+    moonGameText[80]    = `F;    
+    moonGameText[81]    = `U;
+    moonGameText[82]    = `E;
+    moonGameText[83]    = `L;
+    moonGameText[84]    = `SP;
+    moonGameText[85]    = `Y;
+    moonGameText[86]    = `O;
+    moonGameText[87]    = `U;
+    moonGameText[88]    = `R;
+    moonGameText[89]    = `SP;     
+    moonGameText[90]    = `E;    
+    moonGameText[91]    = `S;
+    moonGameText[92]    = `C;
+    moonGameText[93]    = `A;
+    moonGameText[94]    = `P;
+    moonGameText[95]    = `E;
+    moonGameText[96]    = `SP;
+    moonGameText[97]    = `P;
+    moonGameText[98]    = `O;
+    moonGameText[99]    = `D;     
+    
+*/    
+end    
 //--- ASCII DRIVER ---//
 AsciiDriver  //#(.SCALE(TEXTSCALE))
-            AD (.clk_i(clk_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i), .x0(x0), .y0(y0), .scale_i(textScale_w), 
+            AD (.clk_i(clk_i), .px_i(px_i), .py_i(py_i), .x0(x0), .y0(y0), .scale_i(textScale_w), 
             .charWidth_i(charWidth_w), .charHeight_i(charHeight_w), .charSelect_i(charSelect_r), .textActive_o(text_active_w), .color_o(textPixel_w));
 
+reg [1:0] clk_counter_r = 0;
+
 always @(posedge clk_i) begin
-    //if(rst_i) begin
-    //    charCount           <= 0;
-    //end
-    //else begin
-    case(gameState_i)
-        MG_SPLASH_SCRN: begin
-        
-            if (px_i - x0 == charWidth_w) begin     // check value                 
-                if(charCount == 21) begin
-                    charCount   <= 0;
-                    x0          <= startMsgX;
-                end
-                else begin
-                    charCount   <= charCount + 1;
-                    x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
-                end
-            end        
-            
-            textScale_r         <= 2; 
-            textColor           <= PURPLE;
-            charSelect_r        <= startMsg[charCount];
-            y0                  <= startMsgY;            
-                      
-        end 
-              
-        MG_PLAY_LEVEL: begin
-                          
-            if (px_i - x0 == charWidth_w) begin     // check value                 
-                if(charCount >= 3) begin
-                    charCount   <= 0;
-                    x0          <= moonTextX;
-                end
-                else begin
-                    charCount   <= charCount + 1;
-                    x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
-                end
-            end 
-            
-            y0                  <= moonTextY;
-            textScale_r         <= 2; 
-            textColor           <= WHITE;      
-            charSelect_r        <= moonText[charCount];             
-                   
-        end
-        
-        default: begin
-            x0                  <= startMsgX;
-            y0                  <= 35;
-            textScale_r         <= 2; 
-            textColor           <= BLACK; 
-            charSelect_r        <= `SP;              
-        end 
-    endcase
-    
     if (rst_i) begin
-        charCount               <= 0;
-        x0                      <= startMsgX;
-        y0                      <= startMsgY;
-    end    
+        charCount       <= 0;
+        x0              <= startMsgX;
+        y0              <= startMsgY;
+        clk_counter_r   <= 0;
+        textColor       <= BLACK; 
+        textScale_r     <= 2; 
+        charSelect_r    <= `SP;      
+    end
+    else begin
+        clk_counter_r <= clk_counter_r + 1;
+        if (clk_counter_r == 3) begin 
+            case(gameState_i)
+                MG_SPLASH_SCRN: begin
+                
+                    if (px_i - x0 == charWidth_w) begin     // check value                 
+                        if(charCount == 21) begin
+                            charCount   <= 0;
+                            x0          <= startMsgX;
+                        end
+                        else begin
+                            charCount   <= charCount + 1;
+                            x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
+                        end
+                    end        
+                    
+                    textScale_r         <= 2; 
+                    textColor           <= PURPLE;
+                    charSelect_r        <= startMsg[charCount];
+                    y0                  <= startMsgY;            
+                            
+                end 
+                    
+                MG_PLAY_LEVEL: begin
+                                
+                    if (px_i - x0 == charWidth_w) begin     // check value                 
+                        if(charCount >= 3) begin
+                            charCount   <= 0;
+                            x0          <= moonTextX;
+                        end
+                        else begin
+                            charCount   <= charCount + 1;
+                            x0          <= x0 + dispWidth_w;    // increment x0 with gap for next character
+                        end
+                    end 
+                    
+                    y0                  <= moonTextY;
+                    textScale_r         <= 2; 
+                    textColor           <= RED;      
+                    charSelect_r        <= moonText[charCount];             
+                        
+                end
+                
+                default: begin
+                    x0                  <= startMsgX;
+                    y0                  <= 35;
+                    textScale_r         <= 2; 
+                    textColor           <= BLACK; 
+                    charSelect_r        <= `SP;              
+                end 
+            endcase
+        end     
+    end
+    
 end 
 
 
