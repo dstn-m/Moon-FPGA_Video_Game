@@ -30,6 +30,7 @@ module MoonGamePlayerEngine #(
     input frameRefresh_i, jump, fwd_i, rvs_i, fire_i, botLaser_active_i,
     input [3:0]surfaceActive_i,
     input [10:0] pix_x, pix_y, 
+    input [MG_STATEBITS-1:0] gameState_i,    
     output [PLAYER_MAX_DAMAGE-1:0] damage_display_o,
     //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
     output fire_o, player_dir_o,
@@ -114,6 +115,8 @@ reg [5:0] damage_timer_r = 0;
 reg       damage_flag_r = 0, damage_flag_prev_r;      
 reg [3:0] damage_count_r = 0;  
 reg [PLAYER_MAX_DAMAGE - 1:0] damage_display_r = 5'b11111;
+wire damaged_w;
+assign damaged_w = damage_flag_r & ~ damage_flag_prev_r;
 ///////////////////////////////////
 
 reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
@@ -147,10 +150,10 @@ always @ (posedge clk_i) begin
     else begin 
         damage_flag_prev_r <= damage_flag_r;
         damage_count_r <= (chary >= MAX_Y_CNT) ?                   PLAYER_MAX_DAMAGE :
-                          (damage_flag_r & ~ damage_flag_prev_r) ? damage_count_r + 1 :
+                          (damaged_w ) ? damage_count_r + 1 :
                                                                    damage_count_r;
         damage_display_r <= (chary >= MAX_Y_CNT) ?                 0:
-                            (damage_flag_r & ~ damage_flag_prev_r) ? damage_display_r >> 1 :
+                            (damaged_w ) ? damage_display_r >> 1 :
                                                                      damage_display_r;
         
  //       else begin 
@@ -204,75 +207,76 @@ always @ (posedge clk_i) begin
     end
     else begin
 		jump_prev <= jump;
-        
+        if(gameState_i == MG_PLAY_LEVEL) begin 
         // DETERMINE NEXT SPRITE ACTIONS WHEN FRAME IS REFRESHED
-		if(frameRefresh_i == TRUE) begin
-            if(fwd_i && !rvs_i)
-                player_dir <= DIR_FWD;
-            else if (!fwd_i && rvs_i) 
-                player_dir <= DIR_RVS;
-            else 
-                player_dir <= player_dir;
-                
-            case(charstate_Curr) 
-                state_LEVEL : begin      
-                    //chary <= CHAR_Y_START;	
-                    if (grounded_r == FALSE) begin
-                        charstate_Next <= state_FALLING;
-                    end
-                    else if(grounded_r && jump) begin
-                        charstate_Next <= state_JUMPING;
-                    end
-
-                    else
-                        charstate_Next <= state_LEVEL;				
-                end
-                state_JUMPING : begin     
-                        dy_counter	<= dy_counter + 1;
-                        charstate_Next <= state_JUMPING;					
-                        if (dy_counter < 8) begin
-                            chary <= chary - 6;//4;
-                        end
-                        else if (dy_counter < 18) begin
-                            chary <= chary - 4;//3;
-                        end	
-                        else if (dy_counter < 26) begin
-                            chary <= chary - 2;
-                        end	
-                        else if (dy_counter < 31) begin
-                            chary <= chary - 1;
-                        end		
-                        else begin
+            if(frameRefresh_i == TRUE) begin
+                if(fwd_i && !rvs_i)
+                    player_dir <= DIR_FWD;
+                else if (!fwd_i && rvs_i) 
+                    player_dir <= DIR_RVS;
+                else 
+                    player_dir <= player_dir;
+                    
+                case(charstate_Curr) 
+                    state_LEVEL : begin      
+                        //chary <= CHAR_Y_START;	
+                        if (grounded_r == FALSE) begin
                             charstate_Next <= state_FALLING;
-                            dy_counter <= 0;
-                        end	
-                end
-                state_FALLING: begin 
-                    if(grounded_r == 1) begin
-                        charstate_Next <= state_LEVEL;
-                        dy_counter <= 0;
-                    end 
-                    else begin			
-                        dy_counter	<= dy_counter + 1;	
-                        
-                        if ((foot_y + fall_increment) >= ground_r) begin   
-                                            
-                            chary <= ground_r - 60;                                     
-                        
-                            charstate_Next <= state_LEVEL;  
-                            dy_counter <= 0;
-                        end   
-                        else begin
-                            chary <= chary + fall_increment;                // otherwise, continue falling
-                        end    
-                    end
-                end 
+                        end
+                        else if(grounded_r && jump) begin
+                            charstate_Next <= state_JUMPING;
+                        end
     
-                default : begin           
-                    charstate_Next <= state_LEVEL;
-                end            
-            endcase      
-        end      
+                        else
+                            charstate_Next <= state_LEVEL;				
+                    end
+                    state_JUMPING : begin     
+                            dy_counter	<= dy_counter + 1;
+                            charstate_Next <= state_JUMPING;					
+                            if (dy_counter < 8) begin
+                                chary <= chary - 6;//4;
+                            end
+                            else if (dy_counter < 18) begin
+                                chary <= chary - 4;//3;
+                            end	
+                            else if (dy_counter < 26) begin
+                                chary <= chary - 2;
+                            end	
+                            else if (dy_counter < 31) begin
+                                chary <= chary - 1;
+                            end		
+                            else begin
+                                charstate_Next <= state_FALLING;
+                                dy_counter <= 0;
+                            end	
+                    end
+                    state_FALLING: begin 
+                        if(grounded_r == 1) begin
+                            charstate_Next <= state_LEVEL;
+                            dy_counter <= 0;
+                        end 
+                        else begin			
+                            dy_counter	<= dy_counter + 1;	
+                            
+                            if ((foot_y + fall_increment) >= ground_r) begin   
+                                                
+                                chary <= ground_r - 60;                                     
+                            
+                                charstate_Next <= state_LEVEL;  
+                                dy_counter <= 0;
+                            end   
+                            else begin
+                                chary <= chary + fall_increment;                // otherwise, continue falling
+                            end    
+                        end
+                    end 
+        
+                    default : begin           
+                        charstate_Next <= state_LEVEL;
+                    end            
+                endcase      
+            end 
+        end 
     end
     charstate_Curr <= charstate_Next;
 end

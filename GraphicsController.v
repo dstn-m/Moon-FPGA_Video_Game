@@ -26,6 +26,7 @@ module GraphicsController #(
     input fwd_i, rvs_i, jump_i, mid_i,
     input disp_active_i, screenRefresh_i,
     input [MG_STATEBITS-1:0] gameState_i,
+    output [PLAYER_MAX_DAMAGE-1:0]damage_o,
     output moonROM_busy_o,
     output [11:0] color_o
     );
@@ -35,7 +36,7 @@ module GraphicsController #(
  // REGISTERS
 //----------
 reg [11:0] color_r;
-
+reg [10:0] gameOver_y_r = 0; 
 // WIRES
 wire moonROM_busy_w, moonbotActive_w, moonROM_ready_w;
 wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
@@ -70,33 +71,9 @@ wire [11:0] char_color_w,
 
 wire[10:0] bot_x_w, bot_y_w;
 wire botLaser_active_w, bot_dir_w;
-//////////////////////////////////////////////////////////////////////////////////
-// DRAW MOON DURING LEVEL PLAY
-//////////////////////////////////////////////////////////////////////////////////
-localparam MOON_W            = 64;
-localparam MOON_H            = 64;
-localparam MOON_X            = 350;
-localparam MOON_Y            = 64;
-localparam MOONSCALE         = 2;
-
-wire [5:0] moon_col_w, moon_row_w;
-wire[11:0] moon_addr_w;
-wire moon_active_w;
-wire[11:0] moon_color_w;
-
-reg [3:0] moon_adj_r = 0;
-reg [10:0] moon_x_r;
-reg [9:0] moon_y_r;
-
-
-assign moon_col_w        = (px_i - MOON_X) >> (MOONSCALE>>1);
-assign moon_row_w        = (py_i - MOON_Y) >> (MOONSCALE>>1);
-
-assign moon_active_w    = (moon_color_w != GRN) && 
-                          (px_i > MOON_X) && (px_i < MOON_X + MOON_W*MOONSCALE) && 
-                          (py_i > MOON_Y) && (py_i < MOON_Y + MOON_H*MOONSCALE) ? 1 : 0;
-                          
-assign moon_addr_w = {moon_row_w, moon_col_w}; 
+//////////////////////////////////////////////////////////////////////////////////    
+wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
+wire bot_fire_w;
 //////////////////////////////////////////////////////////////////////////////////                        
 // DRAW LOGO DURING SPLASH SCREEN
 //////////////////////////////////////////////////////////////////////////////////
@@ -166,7 +143,7 @@ localparam LIFE_ORB_3_X          = LIFE_ORB_2_X + ORB_X_SEPARATION;
 localparam LIFE_ORB_4_X          = LIFE_ORB_3_X + ORB_X_SEPARATION;
 localparam LIFE_ORB_5_X          = LIFE_ORB_4_X + ORB_X_SEPARATION;
 
-
+reg color_toggle;
 wire [PLAYER_MAX_DAMAGE-1:0] damage_display_w;
 
 wire [3:0] orb_col_w, orb_row_w;
@@ -203,10 +180,58 @@ assign orb_active_w[PLAYER_MAX_DAMAGE-5]     = (orb_color_w != GRN) &&
                                                damage_display_w[PLAYER_MAX_DAMAGE-5] ? 1 : 0;                                               
                           
 assign orb_addr_w = {orb_row_w, orb_col_w}; 
+//////////////////////////////////////////////////////////////////////////////////
+// DRAW MOON DURING LEVEL PLAY
+//////////////////////////////////////////////////////////////////////////////////
+localparam MOON_W            = 64;
+localparam MOON_H            = 64;
+localparam MOON_X            = 350;
+localparam MOON_Y            = 64;
+localparam MOONSCALE         = 2;
+
+wire [5:0] moon_col_w, moon_row_w;
+wire[11:0] moon_addr_w;
+wire moon_active_w;
+wire[11:0] moon_color_w;
+
+reg [3:0] moon_adj_r = 0;
+reg [10:0] moon_x_r;
+reg [9:0] moon_y_r;
+
+always @(posedge clk100MHz_i) begin
+    if (rst_i) begin
+        moon_x_r <= MOON_X;
+        moon_y_r <= MOON_Y;
+    end
+    else begin
+        // animate falling moon when game over 
+        if (damage_display_w == 0) begin 
+            if(frameLoaded_w) begin
+                    if (moon_y_r ==  MAX_Y_CNT)
+                        moon_y_r <= MAX_Y_CNT;
+                    else 
+                        moon_y_r <= moon_y_r + 2;
+
+                moon_x_r  <= MOON_X + logoShift_LUT[logoShift_r[6:4]][7:4];
+                 
+            end   
+        end         
+    end 
+end
+
+
+assign moon_col_w        = (px_i - moon_x_r) >> (MOONSCALE>>1);
+assign moon_row_w        = (py_i - moon_y_r) >> (MOONSCALE>>1);
+
+assign moon_active_w    = (moon_color_w != GRN) && 
+                          (px_i > moon_x_r) && (px_i < moon_x_r + MOON_W*MOONSCALE) && 
+                          (py_i > moon_y_r) && (py_i < moon_y_r + MOON_H*MOONSCALE) ? 1 : 0;
+                          
+assign moon_addr_w = {moon_row_w, moon_col_w}; 
+
+
 //////////////////////////////////////////////////////////////////////////////////   
-//////////////////////////////////////////////////////////////////////////////////    
-wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
-wire bot_fire_w;
+
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
 //------------
@@ -246,6 +271,7 @@ MoonGamePlayerEngine MGPE
                 //.mapDataRAM_i(mapDataRAM_w),
                 .frameRefresh_i(frameLoaded_w), 
                 .botLaser_active_i(botLaser_active_w),
+                .gameState_i(gameState_i),
                 .fire_o(player_fire_w),
                 .player_x_o(player_x_w), .player_y_o(player_y_w),
                 .player_dir_o(player_dir_w),
@@ -289,6 +315,7 @@ MoonbotController MMGBOT
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .bot_x_o(bot_x_w), .bot_y_o(bot_y_w),
                 .pix_x(px_i), .pix_y(py_i),
+                .gameState_i(gameState_i),
                 .mapROM_current_bytes_i(mapROM_current_bytes_w),
                 .abs_x_max_curr_i(abs_x_max_curr_w), 
                 .abs_x0_curr_i(abs_x0_curr_w),        
@@ -404,9 +431,24 @@ always@(*) begin
     else if (gameState_i == MG_SPLASH_SCRN) begin
         color_r = logo_active_w ? logo_color_w : BLACK;
     end    
+    else if (gameState_i == MG_MSG_SCRN) begin
+        color_r = moon_active_w ? moon_color_w : BLACK;
+    end    
     else if(char_active_w) begin
         color_r = char_color_w;
     end
+    else if(gameState_i == MG_PLAYERLOST || gameState_i == MG_GAMEOVER) begin 
+        if (moon_active_w)
+            color_r = moon_color_w;
+       // else if (logo_active_w) 
+       //     color_r = (logo_color_w != BLACK) ? logo_color_w : RED;
+        else if(py_i < gameOver_y_r)
+            color_r = (logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
+                       color_toggle ?    12'b0111_0000_0000: RED;
+        else 
+            color_r = (map_active_w) ? game_map_color_w : BLACK;
+        //RED;
+    end 
     else if (moonbotActive_w) begin 
         color_r = moonbot_color_w;
     end    
@@ -419,6 +461,7 @@ always@(*) begin
                    orb_active_w ? orb_color_w :
                    BLACK;
     end
+
     /*
     else if (map_active_w) begin
         color_r <= (gameState_i == MG_PLAY_LEVEL) ? game_map_color_w : BLACK;
@@ -431,6 +474,29 @@ always@(*) begin
         color_r = BLACK;
     end
 end
+
+// animate red screen when game over 
+always @(posedge clk100MHz_i) begin
+    if (rst_i) begin
+        gameOver_y_r <= 0;
+        color_toggle <= 0;
+    end
+    else begin
+        color_toggle = (py_i[0]| px_i[0]) + 1;
+        if (damage_display_w == 0) begin 
+            if(frameLoaded_w) begin
+                //if (logoShift_r[0]) begin 
+                    if (gameOver_y_r ==  MAX_Y_CNT)
+                        gameOver_y_r <= MAX_Y_CNT;
+                    else 
+                        gameOver_y_r <= gameOver_y_r + 1;
+                //end        
+            end   
+        end         
+    end 
+end  
+
+assign damage_o = damage_display_w;
 
 assign moonROM_busy_o = moonROM_busy_w;
 

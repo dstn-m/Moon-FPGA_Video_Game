@@ -28,11 +28,12 @@ parameter MG_STATEBITS      = 3,
 
 parameter MG_INIT           = 3'b000,
 parameter MG_SPLASH_SCRN    = 3'b001, 
-parameter MG_PLAY_LEVEL     = 3'b010,
-parameter MG_BOSS_LEVEL     = 3'b011,
-parameter MG_PLAYERWIN      = 3'b100, 
-parameter MG_PLAYERLOST     = 3'b101,  
-parameter MG_GAMEOVER       = 3'b110,
+parameter MG_MSG_SCRN       = 3'b010, 
+parameter MG_PLAY_LEVEL     = 3'b011,
+parameter MG_BOSS_LEVEL     = 3'b100,
+parameter MG_PLAYERWIN      = 3'b101, 
+parameter MG_PLAYERLOST     = 3'b110,  
+parameter MG_GAMEOVER       = 3'b111,
 
 
 //////////////////////////

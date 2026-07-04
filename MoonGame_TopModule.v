@@ -33,7 +33,7 @@ module MoonGame_TopModule #(
 // clocks 
 wire clk_25MHz, en_1kHz_w, clk_char_o;
 // buttons
-wire fwd_w, rvs_w, jump_w, mid_w, scrn_refresh_w, char_active_w, char_body_w;  
+wire fwd_w, rvs_w, jump_w, mid_w, rst_w, scrn_refresh_w, char_active_w, char_body_w;  
 // VGA wires
 wire[10:0] px_w, py_w; 
 wire disp_active_w, screenRefresh_w;
@@ -56,7 +56,7 @@ IBUF #(
 ); 
 /////////////////////////////////// 
 //- VGA CONTROLLER -//    
-vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_i), .hsync_o(hsync_o), .vsync_o(vsync_o),
+vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_w), .hsync_o(hsync_o), .vsync_o(vsync_o),
              //.clk_o(clk_25MHz), 
              .disp_active(disp_active_w), .px_o(px_w), .py_o(py_w)); 
 ///////////////////////////////////             
@@ -80,7 +80,7 @@ MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_i), .en_1kHz_o(en_1kHz_w));// 
 // controls game states, contains graphics controller, text controller
 // inputs: 25MHz & 1kHz clks, rst, x/y pixel, disp active signal, user buttons
 // outputs: game states, color from graphics controller
-MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(rst_i), 
+MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(rst_w), 
                         .px_i(px_w), .py_i(py_w),
                         .screenRefresh_i(screenRefresh_w),
                         .fwd_i(fwd_w), .rvs_i(rvs_w), .jump_i(jump_w), .mid_i(mid_w),
@@ -90,9 +90,9 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(r
 // debounces BASYS3 user buttons
 // inputs: clk, buttons
 // outputs: debounced signals
-PlayerControls PC(.clk_i(clk_buf_w), .en_i(en_1kHz_w), .rst_i(rst_i), 
+PlayerControls PC(.clk_i(CLK_5MHZ_O), .en_i(en_1kHz_w), .rst_i(rst_i), 
                   .btnr_i(BTNR_i), .btnl_i(BTNL_i), .btnt_i(BTNU_i), .btnm_i(BTNC_i),
-                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w));
+                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w), .rst_o(rst_w));
                   
 /*                  
 map_engine #(.GND_LVL(351))

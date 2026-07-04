@@ -32,6 +32,7 @@ module MoonbotController #(
     input [10:0] pix_x, pix_y, 
     input [9:0]player_x_i, player_y_i,
     input [3:0] mapROM_current_bytes_i,
+    input [MG_STATEBITS-1:0] gameState_i,
     input [MAP_X_ABS_BITS-1:0]abs_x_max_curr_i, abs_x0_curr_i, 
     //output [11:0]botaddr0,
     output [7:0] test_o,
@@ -502,7 +503,10 @@ always @ (posedge clk_i) begin
             BOT_CTLR_IDLE            : begin 
                 //// wait for next frame
                 bot_data_check_wr           <= FALSE;   // clear the valid code 
-                if(frameRefresh_i) begin
+                if(gameState_i != MG_PLAY_LEVEL) begin  // disable bots when not actively playing level
+                    botControllerState_r    <= BOT_CTLR_IDLE;  
+                end 
+                else if(frameRefresh_i) begin
                 
                     botControllerState_r    <= BOT_CTLR_WAIT_CYCLE;//BOT_CTLR_CHECK_BOT_RIGHT;                   
                     buff_bots_loaded_r      <= 0;       // clear # of bots loaded 

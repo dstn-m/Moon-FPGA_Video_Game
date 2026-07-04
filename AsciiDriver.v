@@ -22,7 +22,7 @@
 
 module AsciiDriver 
     (
-        input clk_i, rst_i, 
+        input clk_i, 
         input [10:0] px_i, py_i, x0, y0,
         input [3:0] scale_i,
         input [5:0] charSelect_i, charWidth_i, charHeight_i,
@@ -50,7 +50,7 @@ assign    charRow_r = (py_i - y0) >> (scale_i);
 assign    charCol_r = (px_i - x0) >> (scale_i);
 
 // character active    
-assign textActive_o = (px_i > x0) && (px_i < x0 + charWidth_i + 1) && (py_i > y0) && (py_i < y0 + charHeight_i + 1) && color_o;
+assign textActive_o = (px_i > x0) && (px_i < x0 + charWidth_i) && (py_i > y0) && (py_i < y0 + charHeight_i) && color_o;
 
 assign color_o = charData_w[charRow_r];
     
