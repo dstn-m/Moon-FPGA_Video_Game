@@ -44,6 +44,7 @@ parameter BLUE             = 12'b0000_0000_1111,
 parameter WHITE            = 12'b1111_1111_1111,
 parameter RED              = 12'b1111_0000_0000,
 parameter PURPLE           = 12'b1010_0100_1010,
+parameter LIGHT_GRN        = 12'b100011101100,
 /////////////////////////
 parameter DIR_FWD          = 1,
 parameter DIR_RVS          = 0,

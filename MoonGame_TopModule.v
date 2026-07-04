@@ -69,12 +69,12 @@ vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_w), .hsync_o(hsync_o), .vsync_
     .CLK_25MHZ_O(clk_25MHz),    // output CLK_25MHZ_O
     .CLK_5MHZ_O(CLK_5MHZ_O),    // output CLK_5MHZ_O
     // Status and control signals
-    .reset(rst_i),              // input reset
+    .reset(rst_w),              // input reset
     .locked(locked),            // output locked
     // Clock in ports
     .clk_in1(clk_buf_w));       // input clk_in1
 
-MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_i), .en_1kHz_o(en_1kHz_w));// .clk_scroll_o(clk_char_o)); 
+MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_w), .en_1kHz_o(en_1kHz_w));// .clk_scroll_o(clk_char_o)); 
 ///////////////////////////////////
 //- GAME ENGINE -//
 // controls game states, contains graphics controller, text controller
@@ -90,9 +90,9 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(r
 // debounces BASYS3 user buttons
 // inputs: clk, buttons
 // outputs: debounced signals
-PlayerControls PC(.clk_i(CLK_5MHZ_O), .en_i(en_1kHz_w), .rst_i(rst_i), 
+PlayerControls PC(.clk_i(CLK_5MHZ_O), .en_i(en_1kHz_w), .rst_i(rst_w), 
                   .btnr_i(BTNR_i), .btnl_i(BTNL_i), .btnt_i(BTNU_i), .btnm_i(BTNC_i),
-                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w), .rst_o(rst_w));
+                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w));
                   
 /*                  
 map_engine #(.GND_LVL(351))
@@ -120,6 +120,18 @@ assign color = (char_active)	 ? char_color :
                //(disp_active) ? 12'hf0f : 
                12'h000;
 */
+///////////////////////////////////
+// synchronize the reset signal 
+localparam RST_STAGES = 2;
+reg [RST_STAGES:0] rst_r;
+
+always @(posedge clk_buf_w) begin
+    rst_r[0]<= rst_i;
+    rst_r[1] <= rst_r[0];
+    rst_r[2] <= rst_r[1];
+end 
+assign rst_w = rst_r[RST_STAGES];
+
 assign screenRefresh_w = (px_w == MAX_X_CNT) && (py_w == MAX_Y_CNT + 1);
 
 assign red_o = color_w[11:8];

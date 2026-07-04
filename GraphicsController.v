@@ -27,6 +27,7 @@ module GraphicsController #(
     input disp_active_i, screenRefresh_i,
     input [MG_STATEBITS-1:0] gameState_i,
     output [PLAYER_MAX_DAMAGE-1:0]damage_o,
+    output endOfMap_o,
     output moonROM_busy_o,
     output [11:0] color_o
     );
@@ -54,6 +55,7 @@ wire [3:0]surfaceActive_w,
 wire char_body_w, 
      char_active_w, 
      map_active_w, 
+     bg_active_w,
      text_active_w, 
      logo_active_w;
 wire collision_left_w, 
@@ -195,8 +197,8 @@ wire moon_active_w;
 wire[11:0] moon_color_w;
 
 reg [3:0] moon_adj_r = 0;
-reg [10:0] moon_x_r;
-reg [9:0] moon_y_r;
+reg [10:0] moon_x_r = MOON_X;
+reg [9:0] moon_y_r = MOON_Y;
 
 always @(posedge clk100MHz_i) begin
     if (rst_i) begin
@@ -207,15 +209,19 @@ always @(posedge clk100MHz_i) begin
         // animate falling moon when game over 
         if (damage_display_w == 0) begin 
             if(frameLoaded_w) begin
-                    if (moon_y_r ==  MAX_Y_CNT)
+                    if (moon_y_r >=  MAX_Y_CNT)
                         moon_y_r <= MAX_Y_CNT;
                     else 
-                        moon_y_r <= moon_y_r + 2;
+                        moon_y_r <= moon_y_r + 4;
 
                 moon_x_r  <= MOON_X + logoShift_LUT[logoShift_r[6:4]][7:4];
                  
             end   
-        end         
+        end 
+        else begin 
+            moon_x_r <= MOON_X;
+            moon_y_r <= MOON_Y;        
+        end 
     end 
 end
 
@@ -231,6 +237,104 @@ assign moon_addr_w = {moon_row_w, moon_col_w};
 
 
 //////////////////////////////////////////////////////////////////////////////////   
+//////////////////////////////////////////////////////////////////////////////////
+// DRAW ESCAPE POD WHEN PLAYER IS VICTORIOUS
+//////////////////////////////////////////////////////////////////////////////////
+localparam POD_W            = 16;
+localparam POD_H            = 64 + 16;
+localparam POD_X            = 512;
+localparam POD_Y            = MAX_Y_CNT + 1;// + 160;
+localparam PODSCALE         = 2;
+localparam POD_SHIFT        = 2;
+
+wire [3:0] pod_col_w; 
+wire [6:0] pod_row_w;
+wire[10:0] pod_addr_w;
+wire pod_active_w;
+wire[11:0] pod_color_w;
+
+wire[8:0] pod_height_w;
+reg[8:0] pod_visible_w = POD_H * PODSCALE ;
+
+//reg signed [12:0]  pod_bot_y_r  = POD_Y;
+reg [11:0]  pod_bot_y_r  = POD_Y + POD_H* PODSCALE ,
+            pod_top_y_r  = MAX_Y_CNT;
+
+always @(posedge clk100MHz_i) begin
+    if (rst_i) begin
+        pod_bot_y_r <= MAX_Y_CNT + 1 + pod_height_w;
+        pod_top_y_r <= MAX_Y_CNT + 1;
+        pod_visible_w <= POD_H * PODSCALE ;
+    end
+    else begin
+        // animate escape pod when player wins  
+        if (gameState_i == MG_PLAYERWIN) begin 
+            if(frameLoaded_w) begin
+            // use the visible register to enable animating the escape pod exiting the top of the screen, where py_i = 0
+                pod_visible_w <=    (pod_visible_w == 0) ? 0 :
+                                    (pod_top_y_r == 0)   ? pod_visible_w - POD_SHIFT : 
+                                                           pod_visible_w;
+                if (pod_top_y_r == 0) begin 
+                    pod_top_y_r <= 0;               
+                end 
+                else begin 
+                    pod_top_y_r <= pod_top_y_r - POD_SHIFT;
+                end 
+                if (pod_bot_y_r == 0)
+                    pod_bot_y_r <= 0;
+                else 
+                    pod_bot_y_r <= pod_bot_y_r - POD_SHIFT;
+            end   
+        end 
+        else begin 
+            pod_bot_y_r     <= MAX_Y_CNT + 1 + pod_height_w;
+            pod_top_y_r     <= MAX_Y_CNT + 1;
+            pod_visible_w   <= POD_H * PODSCALE ;       
+        end 
+    end 
+end
+
+assign pod_height_w = POD_H *PODSCALE; 
+assign pod_col_w        = (px_i - POD_X)                       >> (PODSCALE>>1);
+assign pod_row_w        = (py_i + pod_height_w - pod_bot_y_r)  >> (PODSCALE>>1);
+
+assign pod_active_w    = (pod_color_w != GRN) && 
+                          (px_i > POD_X)    && (px_i < POD_X + POD_W*PODSCALE) && 
+                          ((py_i > (pod_bot_y_r - pod_visible_w)) && (py_i < pod_bot_y_r)) ? 1 : 0;
+                          
+assign pod_addr_w = {pod_row_w, pod_col_w}; 
+
+
+//////////////////////////////////////////////////////////////////////////////////   
+// DRAW RANDOMLY LOCATED STARS
+wire [9:0] star_x_w, star_y_w; 
+assign star_x_w = px_i[10:1];
+assign star_y_w = py_i[8:1];
+reg [9:0] rand_x_r = 1;
+reg [8:0] rand_y_r = 1;
+reg[4:0] star_toggle_r = 1;
+reg[5:0] star_counter = 0;
+reg star_active_r;
+always @(posedge clk100MHz_i) begin
+    star_toggle_r   <= {star_toggle_r[3:0], star_toggle_r[4] ^ star_toggle_r[2]};
+    if(frameLoaded_w) begin
+        star_counter <= star_counter + 1;
+        if(&star_counter) begin 
+            rand_x_r <= {rand_x_r[8:0], rand_x_r[9] ^ rand_x_r[4]};
+            rand_y_r <= {rand_y_r[7:0], rand_y_r[8] ^ rand_y_r[3]};
+        end     
+    end     
+        star_active_r <= (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0])-1)  ? 1 :
+                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0]-1)     && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :                          
+                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :
+                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0]+1)     && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :
+                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0])+1)  ? 1 : 0;
+       
+                         
+
+
+        
+end 
 
 //////////////////////////////////////////////////////////////////////////////////
 // SUB-MODULES
@@ -255,6 +359,7 @@ MoonGameMapEngine MGME
                 .collision_right_i(collision_right_w), 
                 .collision_left_i(collision_left_w),
                 .map_disp_active(map_active_w), 
+                .bg_active_o(bg_active_w),
                 .frameLoaded_o(frameLoaded_w),
                 .surfaceActive_o(surfaceActive_w), 
                 .currColDisplay_o(currColDisplay_w),
@@ -263,6 +368,7 @@ MoonGameMapEngine MGME
                 .screenRefresh_i(screenRefresh_i),
 				.mapDataRAM_o(mapDataRAM_w),
                 .mapROM_current_bytes_o(mapROM_current_bytes_w),
+                .endOfMap_o(endOfMap_o),
                 .color_o(game_map_color_w));
 
 MoonGamePlayerEngine MGPE
@@ -336,7 +442,8 @@ MoonGameTextController
     
 MoonGameLogo_rom MGLR (.clk_i(clk100MHz_i), .addr(logoAddr_w), .color_o(logo_color_w));
 bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w));   
-lifeMoon_rom LMR (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_color_w));       
+lifeMoon_rom LMR (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_color_w));    
+escapePod_rom EPR (.clk_i(clk100MHz_i), .addr(pod_addr_w), .color_o(pod_color_w));    
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // ASSIGN COLOR BASED ON ACTIVE GAME OBJECT
@@ -345,7 +452,8 @@ always@(*) begin
     if(~disp_active_i) begin
         color_r = BLACK;
     end
-    // DEBUG /////////////////////////////////
+    // DEBUG BITS /////////////////////////////////
+    /*
     else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
         color_r = (test_w2) ? WHITE : RED;
     end    
@@ -359,7 +467,7 @@ always@(*) begin
         color_r = (test_w[0] == TRUE) ? WHITE : RED;
     end 
     //
-    /*
+    
     else if (px_i > 2 && px_i < 6 && py_i >24 && py_i < 28) begin 
         color_r = (test_w2[11] == TRUE) ? WHITE : RED;
     end    
@@ -398,7 +506,7 @@ always@(*) begin
         color_r = (test_w2[0] == TRUE) ? WHITE : RED;
     end
     */
-    //
+    /*
     else if (px_i > 2 && px_i < 6 && py_i >36 && py_i < 40) begin 
         color_r = (obj_wire[7] == TRUE) ? WHITE : RED;
     end    
@@ -423,28 +531,55 @@ always@(*) begin
     else if (px_i > 72 && px_i < 76 && py_i >36 && py_i < 40) begin 
         color_r = (obj_wire[0] == TRUE) ? WHITE : RED;
     end     
-    
+    */
     ///////////////////////////////////////////////////////////////////
     else if(text_active_w) begin
         color_r = text_color_w;
     end
     else if (gameState_i == MG_SPLASH_SCRN) begin
-        color_r = logo_active_w ? logo_color_w : BLACK;
+        color_r =   ((py_i < 16) && color_toggle) ? LIGHT_GRN :
+                    (py_i == 16 ) ? LIGHT_GRN :
+                    (py_i == 17 ) ? LIGHT_GRN :
+                    (py_i == 18 ) ? LIGHT_GRN :
+                    (py_i == 462) ? LIGHT_GRN :
+                    (py_i == 463) ? LIGHT_GRN :
+                    (py_i == 464) ? LIGHT_GRN :
+                    ((py_i > 464) && color_toggle) ? LIGHT_GRN :
+                    logo_active_w ? logo_color_w : BLACK;
     end    
     else if (gameState_i == MG_MSG_SCRN) begin
-        color_r = moon_active_w ? moon_color_w : BLACK;
-    end    
+        color_r =   moon_active_w ? moon_color_w : 
+                    ((py_i < 16) && color_toggle) ? LIGHT_GRN :
+                    (py_i == 16 ) ? LIGHT_GRN :
+                    (py_i == 17 ) ? LIGHT_GRN :
+                    (py_i == 18 ) ? LIGHT_GRN :
+                    (py_i == 462) ? LIGHT_GRN :
+                    (py_i == 463) ? LIGHT_GRN :
+                    (py_i == 464) ? LIGHT_GRN :
+                    ((py_i > 464) && color_toggle) ? LIGHT_GRN : BLACK;
+    end  
+    else if (gameState_i == MG_PLAYERWIN) begin 
+        color_r =  //(logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
+                   (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
+                     pod_active_w ? pod_color_w :    
+                    (~bg_active_w && star_active_r) ? WHITE :                     
+                   (!bg_active_w) ? game_map_color_w : 
+
+                   bg_active_w ? game_map_color_w :
+                   BLACK;
+    end 
     else if(char_active_w) begin
         color_r = char_color_w;
     end
     else if(gameState_i == MG_PLAYERLOST || gameState_i == MG_GAMEOVER) begin 
         if (moon_active_w)
             color_r = moon_color_w;
-       // else if (logo_active_w) 
-       //     color_r = (logo_color_w != BLACK) ? logo_color_w : RED;
+  
         else if(py_i < gameOver_y_r)
             color_r = (logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
-                       color_toggle ?    12'b0111_0000_0000: RED;
+                       color_toggle ?    PURPLE : BLACK; // create a falling grid pattern that fills the screen
+        else if (~bg_active_w && star_active_r)  
+            color_r = WHITE;           
         else 
             color_r = (map_active_w) ? game_map_color_w : BLACK;
         //RED;
@@ -457,10 +592,12 @@ always@(*) begin
         color_r =  playerLaser_active_w ? laser_color_w :
                    botLaser_active_w    ? laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
+                   (~bg_active_w && star_active_r) ? WHITE : 
                    (map_active_w) ? game_map_color_w : 
                    orb_active_w ? orb_color_w :
                    BLACK;
     end
+ 
 
     /*
     else if (map_active_w) begin
@@ -486,10 +623,10 @@ always @(posedge clk100MHz_i) begin
         if (damage_display_w == 0) begin 
             if(frameLoaded_w) begin
                 //if (logoShift_r[0]) begin 
-                    if (gameOver_y_r ==  MAX_Y_CNT)
+                    if (gameOver_y_r >=  MAX_Y_CNT)
                         gameOver_y_r <= MAX_Y_CNT;
                     else 
-                        gameOver_y_r <= gameOver_y_r + 1;
+                        gameOver_y_r <= gameOver_y_r + 3;
                 //end        
             end   
         end         

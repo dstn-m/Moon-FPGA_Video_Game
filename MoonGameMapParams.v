@@ -85,6 +85,7 @@ parameter HILL_O           = 8'b00000100,
 parameter PLATFORM_O       = 8'b00000010,
 parameter FILL_O           = 8'b11111100,
 parameter EMPTY_O          = 8'b00000000,
+parameter VOID_O           = 8'b10101010,
 
 parameter [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O,
 

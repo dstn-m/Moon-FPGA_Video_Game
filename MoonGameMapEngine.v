@@ -46,7 +46,7 @@ module MoonGameMapEngine #(
     input [MAP_MEM_SIZE-1:0] moonROM_addr_i,
     input [10:0] px_i, py_i,
     input collision_right_i, collision_left_i,
-    output map_disp_active, frameLoaded_o, moonROM_ready_o,
+    output map_disp_active, frameLoaded_o, moonROM_ready_o, endOfMap_o, bg_active_o,
     output [3:0] surfaceActive_o,
     output [3:0]currColDisplay_o,
 	output [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_o,
@@ -68,6 +68,8 @@ localparam INIT_WAIT_ST  = 3'b000,
            EOF_WAIT_ST   = 3'b101;
 reg [2:0] frame_st_r = INIT_WAIT_ST, 
           frameNext_st_r;
+          
+wire endOfMap_w;          
 //////////////////////////////////////////////////////////////////////////////////
 // object tile 'addresses' -> set to true when 
 // tile of object is active. Each of these 'tiles' represents
@@ -229,8 +231,9 @@ reg[5:0] tile_y_romOffset;        // choose which tile to read
 wire[3:0] tile_col_w; 
 wire[5:0] tile_row_w;
 wire[10:0] tile_addr_w;
-reg[10:0] tile_addr_r = 0, tile_addr_set_r = 0;
+reg[10:0] tile_addr_r = 0, tile_addr_set_r,  tile_addr_buf_r;
 reg emptyTile_r = 0;
+reg blackTile_r = 0;
 ///////////////////////////////////
 // MAP TILE ROM     
 gnd_tile_rom MR2 (.clk_i(clk_i), .addr(tile_addr_w), .color_o(map_tile_color));
@@ -243,6 +246,7 @@ always @(*) begin
     emptyTile_r  = 0;
     tile_addr_r = 0;
     tile_y_romOffset = FILL_OFFSET;
+    blackTile_r = 0;
     //surfaceActive_r = 0;
     
     case(currentObject_w)
@@ -364,7 +368,9 @@ always @(*) begin
             emptyTile_r = 1;
 
         end    
-        
+        VOID_O : begin 
+            blackTile_r = 1;    
+        end 
         default :
             emptyTile_r = 1;
          
@@ -380,10 +386,18 @@ assign tile_addr_w = tile_addr_set_r;
 // IF OBJECTS IN CURRENT COLUMN ARE ACTIVE SURFACES (WALKABLE) SET BITS TO 1 
 // FILL_O IS ALL 1'S, SO CHECK THAT CONDITION FIRST
 
-assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][31:24] & SURFACE_ACT));
-assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_w][23:16] == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][23:16] & SURFACE_ACT));
-assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_w][15:8]  == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][15:8]  & SURFACE_ACT));
-assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_w][7:0]   == FILL_O) ? 0 : |((mapDataRAM_r[currColDisplay_w][7:0]   & SURFACE_ACT));
+assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24] == FILL_O) ? 0 : 
+                            (mapDataRAM_r[currColDisplay_w][31:24] == VOID_O) ? 0 :
+                                                                                |((mapDataRAM_r[currColDisplay_w][31:24] & SURFACE_ACT));
+assign surfaceActive_o[2] = (mapDataRAM_r[currColDisplay_w][23:16] == FILL_O) ? 0 : 
+                            (mapDataRAM_r[currColDisplay_w][23:16] == VOID_O) ? 0 :                    
+                                                                                |((mapDataRAM_r[currColDisplay_w][23:16] & SURFACE_ACT));
+assign surfaceActive_o[1] = (mapDataRAM_r[currColDisplay_w][15:8]  == FILL_O) ? 0 : 
+                            (mapDataRAM_r[currColDisplay_w][15:8]  == VOID_O) ? 0 :
+                                                                                |((mapDataRAM_r[currColDisplay_w][15:8]  & SURFACE_ACT));
+assign surfaceActive_o[0] = (mapDataRAM_r[currColDisplay_w][7:0]   == FILL_O) ? 0 : 
+                            (mapDataRAM_r[currColDisplay_w][7:0]   == VOID_O) ? 0 :
+                                                                                |((mapDataRAM_r[currColDisplay_w][7:0]   & SURFACE_ACT));
 
 /*
 assign surfaceActive_o[3] = (mapDataRAM_r[currColDisplay_w][31:24]  == FLAT_O) ? 1 :
@@ -432,7 +446,8 @@ always @ (posedge clk_i) begin
     end 
     else begin
         screenRefreshPrev_r <= screenRefresh_i;
-        tile_addr_set_r     <= tile_addr_r;
+        tile_addr_buf_r     <= tile_addr_r;
+        tile_addr_set_r     <= tile_addr_buf_r;
         case (frame_st_r) 
             INIT_WAIT_ST : begin 
             // initial buffer state 
@@ -629,15 +644,19 @@ assign abs_x0_curr_o = abs_x0_curr_r;
 
 
 assign map_region_w = disp_active_i && (py_i > (LEVEL3 - 1)) ? 1 : 0;
+assign bg_active_o = bg_region_w;
 assign map_disp_active = (map_region_w || bg_region_w);
 
 assign currColDisplay_o = currColDisplay_w;//currColDisplay_w;
 
-assign fwd_en = (mapRAM_head_r == MAP_MAX_ADDR) || (collision_right_i == TRUE) ? 0 : 1;
+assign fwd_en = //(mapRAM_head_r == MAP_MAX_ADDR) || (collision_right_i == TRUE) ? 0 : 1;
+                (endOfMap_w) || (collision_right_i == TRUE) ? 0 : 1;
 assign rvs_en = ((mapRAM_tail_r == 0) && (scroll_x_count_r == 0)) || 
-                (collision_left_i == TRUE)  ? 0 : 1;
-
-assign color_o = map_region_w && ~ emptyTile_r      ? map_tile_color :
+                (collision_left_i == TRUE) || (endOfMap_w == TRUE)  ? 0 : 1;
+assign endOfMap_w = (mapRAM_head_r == MAP_MAX_ADDR) ? 1 : 0;
+assign endOfMap_o = endOfMap_w;
+assign color_o = blackTile_r                        ? BLACK :
+                 map_region_w && ~ emptyTile_r      ? map_tile_color :
                  bg_region_w                        ? bg_tile_color_w :
                  0;
 endmodule

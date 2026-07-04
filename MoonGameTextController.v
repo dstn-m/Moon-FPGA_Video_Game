@@ -79,6 +79,7 @@ localparam startMsgY        = 335;
 localparam moonTextX        = 300;
 localparam moonTextY        = 8;
 
+
 localparam TEXT_IDLE        = 0,
            TEXT_BUSY        = 1,
            TEXT_DONE        = 2;
@@ -92,11 +93,11 @@ wire [5:0]  charSelect_w;
 reg [11:0]  textColor;            
 
 reg [10:0]  x0 = startMsgX, 
-            y0 = startMsgY,
+            y0 = startMsgY,            
             x_curr_r;
 wire [3:0]  textScale_w;            
 reg [7:0]   charCount = 0;
-reg [5:0]   num_chars_r = 0;
+reg [7:0]   textEndIndex_r = 0;
 reg [5:0]   msg_select_r = 0;
 reg         textStart_r = 0;
 reg [7:0]   textStartIndex_r = 0;   
@@ -112,6 +113,8 @@ localparam gameOverTextLen = 8;
 // TEXT ARRAYS //
 // splash screen message
 reg [5:0]   startMsg    [startMsgLen:0];
+reg [5:0]   replayMsg   [22:0];
+reg [5:0]   successMsg  [6:0];
 reg [5:0]   moonText    [moonMsgLen:0];
 reg [5:0]   gameOverMsg [gameOverTextLen:0];
 reg [5:0]   moonGameText[moonGameTextLen:0];
@@ -151,6 +154,30 @@ initial begin
     startMsg[20]    = `R;
     startMsg[21]    = `T;
     
+    replayMsg[0]     = `P;
+    replayMsg[1]     = `R;
+    replayMsg[2]     = `E;
+    replayMsg[3]     = `S;
+    replayMsg[4]     = `S;
+    replayMsg[5]     = `SP;
+    replayMsg[6]     = `A;
+    replayMsg[7]     = `N;
+    replayMsg[8]     = `Y;
+    replayMsg[9]     = `SP;    
+    replayMsg[10]    = `K;
+    replayMsg[11]    = `E;
+    replayMsg[12]    = `Y;
+    replayMsg[13]    = `SP;
+    replayMsg[14]    = `T;
+    replayMsg[15]    = `O;
+    replayMsg[16]    = `SP;    
+    replayMsg[17]    = `R;
+    replayMsg[18]    = `E;
+    replayMsg[19]    = `P;
+    replayMsg[20]    = `L;
+    replayMsg[21]    = `A;    
+    replayMsg[22]    = `Y;
+    
     moonText[0] = `M;
     moonText[1] = `O;
     moonText[2] = `O;
@@ -185,7 +212,7 @@ initial begin
     moonGameText[16]    = `SP;  
     moonGameText[17]    = `O;   
     moonGameText[18]    = `N;   
-    moonGameText[19]    = `SP; // line 0  
+    moonGameText[19]    = `SP; // next  
     moonGameText[20]    = `T;   
     moonGameText[21]    = `H;   
     moonGameText[22]    = `E;   
@@ -197,12 +224,12 @@ initial begin
     moonGameText[28]    = `D;   
     moonGameText[29]    = `E;   
     moonGameText[30]    = `D;   
-    moonGameText[31]    = `SP;  
+    moonGameText[31]    = `SP; // next  
     moonGameText[32]    = `M;   
     moonGameText[33]    = `O;   
     moonGameText[34]    = `O;   
     moonGameText[35]    = `N;   
-    moonGameText[36]    = `SP;  // line 1
+    moonGameText[36]    = `SP; // next 
     moonGameText[37]    = `F;   
     moonGameText[38]    = `I;   
     moonGameText[39]    = `G;   
@@ -267,7 +294,14 @@ initial begin
     moonGameText[98]    = `O;   
     moonGameText[99]    = `D;   // line 4     
     
-   
+    successMsg[0]     = `S;
+    successMsg[1]     = `U;
+    successMsg[2]     = `C;
+    successMsg[3]     = `C;
+    successMsg[4]     = `E;
+    successMsg[5]     = `S;
+    successMsg[6]     = `S;
+  
 end    
 //--- ASCII DRIVER ---//
 AsciiDriver  //#(.SCALE(TEXTSCALE))
@@ -278,7 +312,7 @@ reg [1:0] clk_counter_r = 0;
 always @(posedge clk_i) begin
     if (rst_i) begin
         textStart_r     <= 0;
-        num_chars_r     <= 0;
+        textEndIndex_r     <= 0;
         x0              <= startMsgX;
         y0              <= startMsgY;
         clk_counter_r   <= 0;
@@ -305,7 +339,7 @@ always @(posedge clk_i) begin
                     y0              <= startMsgY; 
                     textScale_r     <= 2; 
                     textColor       <= PURPLE;
-                    num_chars_r     <= startMsgLen;
+                    textEndIndex_r     <= startMsgLen;
                     //if (px_i - x0 == charWidth_w) begin     // check value                 
                     //    if(charCount == 21) begin
                     //   //     charCount   <= 0;
@@ -326,61 +360,72 @@ always @(posedge clk_i) begin
                     // set up chars to display depending on line 
                     // assign text properties, similar to a function call 
                     // include start index and # chars to display on the current line 
-                    if(px_i == lineStart_x_r && py_i == lineStart_y_r[0]) begin 
+                    if(px_i == startMsgX && py_i == lineStart_y_r[12]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
                         msg_select_r    <= 1;
-                        x0              <= lineStart_x_r;
-                        y0              <= lineStart_y_r[0]; 
+                        x0              <= startMsgX;
+                        y0              <= lineStart_y_r[12]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
-                        num_chars_r     <= 19;                        
+                        textEndIndex_r     <= 19;                        
                                             
                     end 
-                    else if(px_i == lineStart_x_r && py_i == lineStart_y_r[1]) begin 
+                    else if(px_i == (startMsgX + 16*4) && py_i == lineStart_y_r[13]) begin 
                         textStart_r     <= 1;   
-                        textStartIndex_r<= 20;//textStartIndex_r + num_chars_r + 1 ;
+                        textStartIndex_r<= 20;//textStartIndex_r + textEndIndex_r + 1 ;
                         msg_select_r    <= 1;
-                        x0              <= lineStart_x_r;
-                        y0              <= lineStart_y_r[1]; 
+                        x0              <= (startMsgX + 16*4);
+                        y0              <= lineStart_y_r[13]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
-                        num_chars_r     <= 17;                        
+                        textEndIndex_r     <= 31;                        
                                             
                     end 
-                    else if(px_i == lineStart_x_r && py_i == lineStart_y_r[2]) begin 
+                    else if(px_i == (startMsgX + 16*7) && py_i == lineStart_y_r[14]) begin 
                         textStart_r     <= 1;   
-                        textStartIndex_r<= 37;//textStartIndex_r + num_chars_r + 1 ;   
+                        textStartIndex_r<= 32;//textStartIndex_r + textEndIndex_r + 1 ;   
                         msg_select_r    <= 1;
-                        x0              <= lineStart_x_r;
-                        y0              <= lineStart_y_r[2]; 
+                        x0              <= (startMsgX + 16*7);
+                        y0              <= lineStart_y_r[14]; 
                         textScale_r     <= 2; 
-                        textColor       <= WHITE;
-                        num_chars_r     <= 23;                        
+                        textColor       <= RED;
+                        textEndIndex_r     <= 36;                        
                                             
                     end 
-                    else if(px_i == lineStart_x_r && py_i == lineStart_y_r[3]) begin 
+                    else if(px_i == startMsgX-16 && py_i == lineStart_y_r[15]) begin 
                         textStart_r     <= 1;   
-                        textStartIndex_r<= 60;//textStartIndex_r + num_chars_r + 1 ;   
+                        textStartIndex_r<= 37;//textStartIndex_r + textEndIndex_r + 1 ;   
                         msg_select_r    <= 1;
-                        x0              <= lineStart_x_r;
-                        y0              <= lineStart_y_r[3]; 
+                        x0              <= startMsgX-16;
+                        y0              <= lineStart_y_r[15]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
-                        num_chars_r     <= 20;                        
+                        textEndIndex_r     <= 59;                        
                                             
                     end
-                    else if(px_i == lineStart_x_r && py_i == lineStart_y_r[4]) begin 
+                    else if(px_i == startMsgX && py_i == lineStart_y_r[16]) begin 
                         textStart_r     <= 1;   
-                        textStartIndex_r<= 80;//textStartIndex_r + num_chars_r + 1 ;   
+                        textStartIndex_r<= 60;//textStartIndex_r + textEndIndex_r + 1 ;   
                         msg_select_r    <= 1;
-                        x0              <= lineStart_x_r;
-                        y0              <= lineStart_y_r[4]; 
+                        x0              <= startMsgX;
+                        y0              <= lineStart_y_r[16]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
-                        num_chars_r     <= 20;                        
+                        textEndIndex_r     <= 79;                        
                                             
                     end    
+                    else if(px_i == startMsgX && py_i == lineStart_y_r[17]) begin 
+                        textStart_r     <= 1;   
+                        textStartIndex_r<= 80;//textStartIndex_r + textEndIndex_r + 1 ;   
+                        msg_select_r    <= 1;
+                        x0              <= startMsgX;
+                        y0              <= lineStart_y_r[17]; 
+                        textScale_r     <= 2; 
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= 99;                        
+                                            
+                    end
                     else if(px_i == startMsgX && py_i == startMsgY) begin 
                         textStart_r     <= 1;  
                         textStartIndex_r<= 0;
@@ -389,17 +434,17 @@ always @(posedge clk_i) begin
                         y0              <= startMsgY; 
                         textScale_r     <= 2; 
                         textColor       <= PURPLE;
-                        num_chars_r     <= startMsgLen;                       
+                        textEndIndex_r     <= startMsgLen;                       
                                             
                     end 
                     else begin
-                        textStartIndex_r<= textStartIndex_r;//textStartIndex_r + num_chars_r + 1 ;   
+                        textStartIndex_r<= textStartIndex_r;//textStartIndex_r + textEndIndex_r + 1 ;   
                         msg_select_r    <= msg_select_r;
                         x0              <= x0;
                         y0              <= y0;
                         textScale_r     <= textScale_r; 
                         textColor       <= textColor;
-                        num_chars_r     <= num_chars_r;                      
+                        textEndIndex_r     <= textEndIndex_r;                      
                     
                     
                     end 
@@ -416,7 +461,7 @@ always @(posedge clk_i) begin
                         y0              <= moonTextY; 
                         textScale_r     <= 2; 
                         textColor       <= RED;
-                        num_chars_r     <= moonMsgLen;                        
+                        textEndIndex_r     <= moonMsgLen;                        
                                             
                     end                                 
                     //if (px_i - x0 == charWidth_w) begin     // check value                 
@@ -436,6 +481,30 @@ always @(posedge clk_i) begin
                     ////charSelect_r        <= moonText[charCount];             
                         
                 end
+                MG_PLAYERWIN: begin
+                    if(px_i == 224 && py_i == lineStart_y_r[1]) begin 
+                        textStart_r     <= 1;    
+                        textStartIndex_r<= 0;
+                        msg_select_r    <= 5;  
+                        x0              <= 224;
+                        y0              <= lineStart_y_r[1]; 
+                        textScale_r     <= 4; 
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= 6;                       
+                                            
+                    end                 
+                    else if(px_i == startMsgX-16 && py_i == startMsgY + 16 * 3) begin 
+                        textStart_r     <= 1;    
+                        textStartIndex_r<= 0;
+                        msg_select_r    <= 4;  
+                        x0              <= startMsgX-16;
+                        y0              <= startMsgY + 16 * 3; 
+                        textScale_r     <= 2; 
+                        textColor       <= BLACK;
+                        textEndIndex_r     <= 22;                       
+                                            
+                    end                 
+                end 
                 MG_GAMEOVER : begin 
                     if(px_i == 192 && py_i == lineStart_y_r[17]) begin 
                         textStart_r     <= 1;   
@@ -444,19 +513,19 @@ always @(posedge clk_i) begin
                         x0              <= 192;
                         y0              <= lineStart_y_r[17]; 
                         textScale_r     <= 4; 
-                        textColor       <= PURPLE;
-                        num_chars_r     <= gameOverTextLen;                        
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= gameOverTextLen;                        
                                             
                     end   
-                    else if(px_i == startMsgX && py_i == startMsgY) begin 
+                    else if(px_i == startMsgX-16 && py_i == startMsgY) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
-                        msg_select_r    <= 0;  
-                        x0              <= startMsgX;
+                        msg_select_r    <= 4;  
+                        x0              <= startMsgX-16;
                         y0              <= startMsgY; 
                         textScale_r     <= 2; 
-                        textColor       <= PURPLE;
-                        num_chars_r     <= startMsgLen;                       
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= 22;                       
                                             
                     end                     
                 end 
@@ -565,7 +634,7 @@ always @(posedge clk_i) begin
                 else begin 
                     draw_states_r <= TEXT_BUSY;
                     if (px_i - x_curr_r == charWidth_w) begin       // end of character reached                 
-                        if(charCount == textStartIndex_r + num_chars_r) begin           // current pixel row complete
+                        if(charCount == textEndIndex_r) begin           // current pixel row complete
                             charCount         <= textStartIndex_r;      // reset index for next pixel row 
                             x_curr_r          <= x0;                    // reset x pixel 
                         end
@@ -591,7 +660,9 @@ end
 assign charSelect_w = (msg_select_r == 0) ? startMsg    [ charCount ] :
                       (msg_select_r == 1) ? moonGameText[ charCount ] :  
                       (msg_select_r == 2) ? moonText    [ charCount ] :  
-                      (msg_select_r == 3) ? gameOverMsg [ charCount ] :  `SP;
+                      (msg_select_r == 3) ? gameOverMsg [ charCount ] :  
+                      (msg_select_r == 4) ? replayMsg   [ charCount ] : 
+                      (msg_select_r == 5) ? successMsg  [ charCount ] : `SP;
 
 assign textScale_w  = textScale_r >> 1;                     // if scale == 2, shift = 1
 
