@@ -306,30 +306,83 @@ assign pod_addr_w = {pod_row_w, pod_col_w};
 
 
 //////////////////////////////////////////////////////////////////////////////////   
-// DRAW RANDOMLY LOCATED STARS
-wire [9:0] star_x_w, star_y_w; 
-assign star_x_w = px_i[10:1];
-assign star_y_w = py_i[8:1];
-reg [9:0] rand_x_r = 1;
-reg [8:0] rand_y_r = 1;
-reg[4:0] star_toggle_r = 1;
-reg[5:0] star_counter = 0;
-reg star_active_r;
+// DRAW RANDOMLY LOCATED STARS 
+// CHANGING POSITIONS TO GIVE THE APPEARANCE OF 'TWINKLING'
+// Use three 'random' number generators consisting of LFSRs to select star coordinates 
+wire [9:0] star_x_w;
+wire [8:0] star_y_w;  // x, y coordinates 
+assign star_x_w = px_i[10:1];   // assign x and y to upper bits of pixel counters 
+assign star_y_w = py_i[9:1];
+
+reg [9:0] star_x_r [15:0];      // x bank
+reg [8:0] star_y_r [15:0];      // y bank 
+reg[6:0] star_toggle_x_r;  // rand toggle 
+reg[3:0] star_toggle_y_r;  // rand toggle
+reg[7:0] star_counter = 0;      // timer to trigger the LFSRs 
+reg star_active_r;              // active flag
+
+initial begin 
+    star_x_r[0] = 94;
+    star_x_r[1] = 224;
+    star_x_r[2] = 9;
+    star_x_r[3] = 133;
+    star_x_r[4] = 4;
+    star_x_r[5] = 100;
+    star_x_r[6] = 180;
+    star_x_r[7] = 39;
+    star_x_r[8] = 235;
+    star_x_r[9] = 143;
+    star_x_r[10] = 91;
+    star_x_r[11] = 211;
+    star_x_r[12] = 53;
+    star_x_r[13] = 61;
+    star_x_r[14] = 21;
+    star_x_r[15] = 169;
+
+    star_y_r[0] = 151;
+    star_y_r[1] = 92;
+    star_y_r[2] = 159;
+    star_y_r[3] = 79;
+    star_y_r[4] = 12;
+    star_y_r[5] = 30;
+    star_y_r[6] = 72;
+    star_y_r[7] = 33;
+    star_y_r[8] = 106;
+    star_y_r[9] = 75;
+    star_y_r[10] = 126;
+    star_y_r[11] = 132;
+    star_y_r[12] = 32;
+    star_y_r[13] = 42;
+    star_y_r[14] = 167;
+    star_y_r[15] = 50;
+
+    star_toggle_x_r  = 1;
+    star_toggle_y_r  = 1;
+end 
+
 always @(posedge clk100MHz_i) begin
-    star_toggle_r   <= {star_toggle_r[3:0], star_toggle_r[4] ^ star_toggle_r[2]};
+    
     if(frameLoaded_w) begin
+
         star_counter <= star_counter + 1;
-        if(&star_counter) begin 
-            rand_x_r <= {rand_x_r[8:0], rand_x_r[9] ^ rand_x_r[4]};
-            rand_y_r <= {rand_y_r[7:0], rand_y_r[8] ^ rand_y_r[3]};
+        if(&star_counter[5:0]) begin 
+            star_toggle_x_r   <= {star_toggle_x_r[5:0], star_toggle_x_r[6] ^ star_toggle_x_r[3]};
+            star_toggle_y_r   <= {star_toggle_y_r[2:0], star_toggle_y_r[3] ^ star_toggle_y_r[1]};
         end     
     end     
-        star_active_r <= (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0])-1)  ? 1 :
-                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0]-1)     && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :                          
-                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :
-                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0]+1)     && (star_y_w[7:0] == rand_y_r[7:0]))    ? 1 :
-                         (star_toggle_r[0] && (star_x_w[7:0]    == rand_x_r[7:0])       && (star_y_w[7:0] == rand_y_r[7:0])+1)  ? 1 : 0;
-       
+        // set active to true in a '+' shape to mimic a small star
+        star_active_r <= (star_x_w == star_x_r[star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[star_toggle_y_r[3:0]]-1)   ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[3:0]]-1) && (star_y_w == star_y_r[star_toggle_y_r[3:0]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[star_toggle_y_r[3:0]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[3:0]]+1) && (star_y_w == star_y_r[star_toggle_y_r[3:0]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[star_toggle_y_r[3:0]]+1)   ? 1 :
+                         (star_x_w == star_x_r[~star_toggle_y_r[3:0]])  && (star_y_w == star_y_r[star_toggle_x_r[6:3]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_y_r[3:0]])   && (star_y_w == star_y_r[star_toggle_x_r[5:2]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[6:3]])   && (star_y_w == star_y_r[star_toggle_y_r[3:0]])     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[3:0]])   && (star_y_w == star_x_r[star_toggle_x_r[4:1]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[~star_toggle_y_r[3:0]])    ? 1 : 
+                         (star_x_w == star_x_r[star_counter[7:4]])      && (star_y_w == star_y_r[star_counter[7:4]])        ? 1 :
+                         (star_x_w == star_y_r[star_counter[6:3]])      && (star_y_w == star_x_r[star_counter[5:2]])        ? 1 :0;
                          
 
 
