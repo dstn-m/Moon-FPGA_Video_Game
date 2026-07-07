@@ -60,6 +60,6 @@ parameter PLAYER_MAX_DAMAGE = 5,
 parameter MBOT_XY           = 64,
 parameter BOT_Y_OFFSET      = 64-3,
 parameter MBOT_X_INIT_OFFSET= 8,
-parameter MAX_BOT_CNT       = 8,
+parameter MAX_BOT_CNT       = 32,
 parameter MAX_BOT_CNT_BITS  = 8,
 parameter MAX_BOTS_PER_FRAME= 8

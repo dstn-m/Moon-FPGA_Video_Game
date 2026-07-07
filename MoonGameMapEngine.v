@@ -368,8 +368,21 @@ always @(*) begin
             emptyTile_r = 1;
 
         end    
+        CUBE_O : begin 
+            tile_y_romOffset = CUBE_OFFSET;    
+            tile_addr_r      = {(tile_row_w + tile_y_romOffset), tile_col_w};          
+        end 
         VOID_O : begin 
-            blackTile_r = 1;    
+            if (LEFT_CORNER_w) begin
+                blackTile_r = 0; 
+                emptyTile_r = 1;
+            end
+            else if (RIGHT_CORNER_w) begin
+                blackTile_r = 0; 
+                emptyTile_r = 1;
+            end        
+            else 
+                blackTile_r = 1; 
         end 
         default :
             emptyTile_r = 1;

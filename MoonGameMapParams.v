@@ -19,7 +19,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 parameter MAP_MAX_COLS     = 512,   // max possible address 
-parameter MAP_MAX_ADDR     = 35,    // max address populated
+parameter MAP_MAX_ADDR     = 127,    // max address populated
 parameter MAP_MEM_SIZE     = 8,
 
 parameter COL_WIDTH    = 64,   // width of major columns 
@@ -86,8 +86,9 @@ parameter PLATFORM_O       = 8'b00000010,
 parameter FILL_O           = 8'b11111100,
 parameter EMPTY_O          = 8'b00000000,
 parameter VOID_O           = 8'b10101010,
+parameter CUBE_O           = 8'b11000000,
 
-parameter [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O,
+parameter [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O | CUBE_O,
 
 parameter MAPMEM_BITS      = 32,
 parameter OBJECT_BITS      = 8,

@@ -367,11 +367,11 @@ always @ (posedge clk_i) begin
     end 
     else begin 
         // clear the ram enable bits 
-        botRAM_re           <= FALSE;
-        botRAM_we           <= FALSE;
-        botRAM_we_prev      <= botRAM_we;
-        
-        bot_fire_r          <= FALSE;
+        botRAM_re                   <= FALSE;
+        botRAM_we                   <= FALSE;
+        botRAM_we_prev              <= botRAM_we;
+                
+        bot_fire_r                  <= FALSE;
         
         if (bot_damaged_i) begin 
             bot_damage_register[bot_buff_ID_r[inFrame_botID_r]] <= 1'b1;
@@ -380,9 +380,9 @@ always @ (posedge clk_i) begin
             BOT_CTLR_INIT_LOAD       : begin 
             
                 if (bRAM_load_st_r == BOT_RAM_LOAD_DONE)
-                    botControllerState_r                <= BOT_CTLR_IDLE;
-                else 
-                    botControllerState_r                <= BOT_CTLR_INIT_LOAD;
+                    botControllerState_r            <= BOT_CTLR_IDLE;
+                else                                
+                    botControllerState_r            <= BOT_CTLR_INIT_LOAD;
                 ///////////////////////////////////////////////////////////////   
                 // take control of the map ROM and determine the starting positions of the moon bots
                 // load the 'bot RAM' with starting x,y coordinates, states, etc
@@ -391,110 +391,110 @@ always @ (posedge clk_i) begin
                 /////////////////////////////////////////////////////////////// 
                 case(bRAM_load_st_r)
                     BOT_RAM_INIT_ADDR  : begin 
-                        moonROM_busy_r                  <= TRUE;        // flag to take control of map rom
-        
-                        bRAM_load_addr_r                <= 0;
-                        bot_ram_count_r                 <= 0;
-                        bRAM_load_st_r                  <= BOT_RAM_BUF_CYCLE;
+                        moonROM_busy_r              <= TRUE;        // flag to take control of map rom
+                    
+                        bRAM_load_addr_r            <= 0;
+                        bot_ram_count_r             <= 0;
+                        bRAM_load_st_r              <= BOT_RAM_BUF_CYCLE;
                     end 
                     ////////////////////////// 
                     BOT_RAM_LATCH_DATA : begin 
                         // wait until map module acknowledges moonROM_busy with moonROM_ready 
                         // latch the current bits from moon ROM 
                         if(moonROM_ready_i) begin
-                            mapROM_current_bytes_r      <= mapROM_current_bytes_i;    
-                            bRAM_load_st_r              <= BOT_RAM_CHECK_BIT;
-                        end
-                        else begin
-                            bRAM_load_st_r              <= BOT_RAM_LATCH_DATA;
+                            mapROM_current_bytes_r  <= mapROM_current_bytes_i;    
+                            bRAM_load_st_r          <= BOT_RAM_CHECK_BIT;
+                        end         
+                        else begin          
+                            bRAM_load_st_r          <= BOT_RAM_LATCH_DATA;
                         end
 
                     end 
                     //////////////////////////
                     BOT_RAM_CHECK_BIT : begin
                         // check if the bits from the moon ROM are 1 or 0 
-                        bot_data_check_wr               <= FALSE;                 
-                        bRAM_y_level_r                  <= mapLevelArray[mapROM_data_bit] - BOT_Y_OFFSET;   
+                        bot_data_check_wr           <= FALSE;                 
+                        bRAM_y_level_r              <= mapLevelArray[mapROM_data_bit] - BOT_Y_OFFSET;   
                             // if 1, load data into RAM 
                         if(mapROM_current_bytes_r[mapROM_data_bit]) begin 
-                            bRAM_load_st_r              <= BOT_RAM_SETUP_DATA;                            
-                        end    
-                            // else go to next bit 
-                        else begin 
-                            bRAM_load_st_r              <= BOT_RAM_SET_BIT;     // bit is empty, increment to next 
+                            bRAM_load_st_r          <= BOT_RAM_SETUP_DATA;                            
+                        end             
+                            // else go to next bit  
+                        else begin          
+                            bRAM_load_st_r          <= BOT_RAM_SET_BIT;     // bit is empty, increment to next 
                         end 
                     
                     end 
                     //////////////////////////
                     BOT_RAM_SETUP_DATA : begin
                         // set up data registers to load into RAM 
-                        botRAM_addr_r                   <= bot_ram_count_r;
-                        bot_data_process_st_wr          <= BOT_SEQ_WALK;
-                        bot_data_abs_x_wr               <= bRAM_load_addr_r << 6;
-                        bot_data_x_increment_wr         <= MBOT_XY;             
-                        bot_data_y_wr                   <= bRAM_y_level_r;
-                        bot_data_dir_wr                 <= BOT_DIR_LEFT;
-                        bot_data_seq_counter_wr         <= 0;
-                        bot_data_attack_st_wr           <= BOT_AIM; 
-                        bot_data_walk_st_wr             <= WALKING_LEFT;
-                        bot_data_damage_wr              <= 0;   
-                        bot_data_check_wr               <= BOT_VALID_CODE;
-                                                        
-                        bRAM_load_st_r                  <= BOT_RAM_TOGGLE_WEN;
+                        botRAM_addr_r               <= bot_ram_count_r;
+                        bot_data_process_st_wr      <= BOT_SEQ_WALK;
+                        bot_data_abs_x_wr           <= bRAM_load_addr_r << 6;
+                        bot_data_x_increment_wr     <= MBOT_XY;             
+                        bot_data_y_wr               <= bRAM_y_level_r;
+                        bot_data_dir_wr             <= BOT_DIR_LEFT;
+                        bot_data_seq_counter_wr     <= 0;
+                        bot_data_attack_st_wr       <= BOT_AIM; 
+                        bot_data_walk_st_wr         <= WALKING_LEFT;
+                        bot_data_damage_wr          <= 0;   
+                        bot_data_check_wr           <= BOT_VALID_CODE;
+                                                    
+                        bRAM_load_st_r              <= BOT_RAM_TOGGLE_WEN;
                          
                     end
                     //////////////////////////
                     BOT_RAM_TOGGLE_WEN : begin         
                         // toggle the write enable bit 
-                        bot_ram_count_r                 <= bot_ram_count_r + 1; // count how many bots loaded into RAM                    
-                        botRAM_we                       <= TRUE;
-                        bRAM_load_st_r                  <= BOT_RAM_SET_BIT;
-                        
+                        bot_ram_count_r             <= bot_ram_count_r + 1; // count how many bots loaded into RAM                    
+                        botRAM_we                   <= TRUE;
+                        bRAM_load_st_r              <= BOT_RAM_SET_BIT;
+                                
                     end
                     //////////////////////////
                     BOT_RAM_SET_BIT : begin
                         // increment to next bit from moon ROM, else increment to next ROM address 
                         if(mapROM_data_bit == 3) begin 
-                            mapROM_data_bit             <= 0;
-                            bRAM_load_st_r              <= BOT_RAM_SET_ADDR;
-                        end     
-                        else begin 
-                            mapROM_data_bit             <= mapROM_data_bit + 1;
-                            bRAM_load_st_r              <= BOT_RAM_CHECK_BIT;
+                            mapROM_data_bit         <= 0;
+                            bRAM_load_st_r          <= BOT_RAM_SET_ADDR;
+                        end             
+                        else begin      
+                            mapROM_data_bit         <= mapROM_data_bit + 1;
+                            bRAM_load_st_r          <= BOT_RAM_CHECK_BIT;
                         end                   
                     end 
                     //////////////////////////
                     BOT_RAM_SET_ADDR   : begin 
                         // increment to next moon ROM address, unless end of ROM, then go to DONE 
-                        bot_data_check_wr               <= FALSE;   // clear the valid code 
+                        bot_data_check_wr           <= FALSE;   // clear the valid code 
                         
                         if(bRAM_load_addr_r < MAP_MAX_ADDR) begin 
-                            bRAM_load_addr_r            <= bRAM_load_addr_r + 1 ;               
-                            bRAM_load_st_r              <= BOT_RAM_BUF_CYCLE;       
-                        end                       
-                        else begin                
-                            bRAM_load_st_r              <= BOT_RAM_LOAD_DONE;
+                            bRAM_load_addr_r        <= bRAM_load_addr_r + 1 ;               
+                            bRAM_load_st_r          <= BOT_RAM_BUF_CYCLE;       
+                        end                         
+                        else begin                  
+                            bRAM_load_st_r          <= BOT_RAM_LOAD_DONE;
                         end        
                            
                     end        
                     //////////////////////////
                     BOT_RAM_BUF_CYCLE   : begin   
                         // buffer cycle to allow the ROM to output new data    
-                        bot_data_check_wr               <= FALSE;   // clear the valid code 
-                        bRAM_load_st_r                  <= BOT_RAM_LATCH_DATA;                
-                           
-                    end    
-                    //////////////////////////
-                    BOT_RAM_LOAD_DONE  : begin    
-                        bRAM_load_st_r                  <= BOT_RAM_LOAD_DONE; 
-                        moonROM_busy_r                  <= FALSE;                
-                    end                    
-                    //////////////////////////
-                    default: begin     
-                        bRAM_load_addr_r                <= 0;
-                        bRAM_load_st_r                  <= BOT_RAM_INIT_ADDR;
-                        moonROM_busy_r                  <= FALSE;     
-                        bot_data_check_wr               <= FALSE;   // clear the valid code                         
+                        bot_data_check_wr           <= FALSE;   // clear the valid code 
+                        bRAM_load_st_r              <= BOT_RAM_LATCH_DATA;                
+                                
+                    end         
+                    //////////////////////////      
+                    BOT_RAM_LOAD_DONE  : begin          
+                        bRAM_load_st_r              <= BOT_RAM_LOAD_DONE; 
+                        moonROM_busy_r              <= FALSE;                
+                    end                         
+                    //////////////////////////      
+                    default: begin          
+                        bRAM_load_addr_r            <= 0;
+                        bRAM_load_st_r              <= BOT_RAM_INIT_ADDR;
+                        moonROM_busy_r              <= FALSE;     
+                        bot_data_check_wr           <= FALSE;   // clear the valid code                         
                     end             
                 endcase 
                       
@@ -502,36 +502,36 @@ always @ (posedge clk_i) begin
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_IDLE            : begin 
                 //// wait for next frame
-                bot_data_check_wr           <= FALSE;   // clear the valid code 
+                bot_data_check_wr                   <= FALSE;   // clear the valid code 
                 if(gameState_i != MG_PLAY_LEVEL) begin  // disable bots when not actively playing level
-                    botControllerState_r    <= BOT_CTLR_IDLE;  
+                    botControllerState_r            <= BOT_CTLR_IDLE;  
                 end 
                 else if(frameRefresh_i) begin
                 
-                    botControllerState_r    <= BOT_CTLR_WAIT_CYCLE;//BOT_CTLR_CHECK_BOT_RIGHT;                   
-                    buff_bots_loaded_r      <= 0;       // clear # of bots loaded 
-                    bot_buff_index_r        <= 0;       // reset buffer index 
-                    botRAM_addr_r           <= 0;       // start at addr 0 of RAM 
-                    bot_buff_valid_r        <= 0;       // clear the valid register each frame 
-                end 
-                else begin 
-                    botControllerState_r    <= BOT_CTLR_IDLE;                 
+                    botControllerState_r            <= BOT_CTLR_WAIT_CYCLE;//BOT_CTLR_CHECK_BOT_RIGHT;                   
+                    buff_bots_loaded_r              <= 0;       // clear # of bots loaded 
+                    bot_buff_index_r                <= 0;       // reset buffer index 
+                    botRAM_addr_r                   <= 0;       // start at addr 0 of RAM 
+                    bot_buff_valid_r                <= 0;       // clear the valid register each frame 
+                end     
+                else begin  
+                    botControllerState_r            <= BOT_CTLR_IDLE;                 
                 end                     
             end 
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_WAIT_CYCLE     : begin
                 // buffer cycle while RAM output is updated 
-                botControllerState_r        <= BOT_CTLR_READ_RAM;
+                botControllerState_r                <= BOT_CTLR_READ_RAM;
             end 
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_SET_ADDR       : begin
                 // 
                 if((botRAM_addr_r == bot_ram_count_r) || (bot_buff_index_r == MAX_BOTS_PER_FRAME)) begin                         
-                        botControllerState_r <= BOT_CTLR_IDLE;
+                        botControllerState_r        <= BOT_CTLR_IDLE;
                 end
                 else begin                   
-                    botRAM_addr_r           <= botRAM_addr_r + 1;
-                    botControllerState_r    <= BOT_CTLR_WAIT_CYCLE;
+                    botRAM_addr_r                   <= botRAM_addr_r + 1;
+                    botControllerState_r            <= BOT_CTLR_WAIT_CYCLE;
                 end    
             end 
             /////////////////////////////////////////////////////////////// 
@@ -617,17 +617,17 @@ always @ (posedge clk_i) begin
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_PROCESS_WALK    : begin 
             //// bot is walking 
-                bot_buff_process_st_r[bot_buff_index_r] <=  BOT_SEQ_WALK;         // walk mode        
+                bot_buff_process_st_r[bot_buff_index_r]         <=  BOT_SEQ_WALK;         // walk mode        
                 if(walk_active_r == FALSE) begin
-                    botControllerState_r <= BOT_CTLR_REG_UPDATE; 
+                    botControllerState_r                        <= BOT_CTLR_REG_UPDATE; 
                 end                    
             end 
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_PROCESS_ATTACK  : begin 
             //// bot is attacking                 
-                bot_buff_process_st_r[bot_buff_index_r] <=  BOT_SEQ_ATTACK;         // attack mode                
+                bot_buff_process_st_r[bot_buff_index_r]         <=  BOT_SEQ_ATTACK;         // attack mode                
                 if(attack_active_r == FALSE) begin
-                    botControllerState_r <= BOT_CTLR_REG_UPDATE; 
+                    botControllerState_r                        <= BOT_CTLR_REG_UPDATE; 
                 end                
             end 
             /////////////////////////////////////////////////////////////// 
@@ -647,8 +647,8 @@ always @ (posedge clk_i) begin
             /////////////////////////////////////////////////////////////// 
             BOT_CTLR_PROCESS_DEAD    : begin 
             //// bot is dead 
-                bot_buff_process_st_r[bot_buff_index_r] <= BOT_SEQ_DEAD;
-                botControllerState_r                    <= BOT_CTLR_REG_UPDATE;            
+                bot_buff_process_st_r[bot_buff_index_r]         <= BOT_SEQ_DEAD;
+                botControllerState_r                            <= BOT_CTLR_REG_UPDATE;            
             
             end 
             /////////////////////////////////////////////////////////////// 
@@ -691,45 +691,46 @@ always @ (posedge clk_i) begin
             
             case (bot_buff_attack_st_r[bot_buff_index_r])
                 BOT_AIM  : begin 
+                    // color flash bit used to alter color of bots when in attack mode 
                     color_flash_bits_r[AIM_BIT+1] <= (bot_buff_seq_counter_r[bot_buff_index_r]<4) ? ~color_flash_bits_r[AIM_BIT+1] : color_flash_bits_r[AIM_BIT+1];
-                    if(bot_buff_seq_counter_r[bot_buff_index_r] == BOT_ATTACK_SEQ_CNT) begin 
-                    //if(bot_buff_seq_counter_r[bot_buff_index_r] == BOT_ATTACK_SEQ_CNT) begin  
-                        color_flash_bits_r[AIM_BIT+1]   <= 0;
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_FIRE;     
+                    if(bot_buff_seq_counter_r[bot_buff_index_r] == BOT_ATTACK_SEQ_CNT) begin  
+                        color_flash_bits_r[AIM_BIT+1]               <= 0;           // clear flash bit 
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;           // 
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_FIRE;     
                     end
                     else begin 
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_AIM; 
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;                        
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_AIM; 
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;                        
                     end 
                 end
                 BOT_FIRE : begin 
                     color_flash_bits_r[AIM_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 4) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
                     if(bot_buff_seq_counter_r[bot_buff_index_r]== BOT_ATTACK_SEQ_CNT) begin  
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT;    
-                        bot_fire_r  <= TRUE;                        
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_WAIT;    
+                        bot_fire_r                                  <= TRUE;                        
                     end
                     else begin 
                         bot_buff_attack_st_r[bot_buff_index_r] <= BOT_FIRE;                
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
-                        bot_fire_r  <= FALSE;
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
+                        bot_fire_r                                  <= FALSE;   // export trigger signal for lasers
                     end 
-                    
-                    bot_attack_x_r <= (bot_buff_dir_r[bot_buff_index_r] == BOT_DIR_RIGHT) ? bot_buff_abs_x_r[bot_buff_index_r] - abs_x0_curr_i + 62 : bot_buff_abs_x_r[bot_buff_index_r] - abs_x0_curr_i + 2;
-                    bot_attack_y_r <= bot_buff_y_r[bot_buff_index_r] + 24; 
-                    bot_fire_dir_r  <= bot_buff_dir_r[bot_buff_index_r];
+                    // export bot coordinates, direction 
+                    bot_attack_x_r                                  <= (bot_buff_dir_r[bot_buff_index_r] == BOT_DIR_RIGHT) ? bot_buff_abs_x_r[bot_buff_index_r] - abs_x0_curr_i + 62 : 
+                                                                                                                             bot_buff_abs_x_r[bot_buff_index_r] - abs_x0_curr_i + 2;
+                    bot_attack_y_r                                  <= bot_buff_y_r[bot_buff_index_r] + 24; 
+                    bot_fire_dir_r                                  <= bot_buff_dir_r[bot_buff_index_r];
                 end 
                 BOT_WAIT : begin // wait interval between attacks 
                     color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
                     color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
                     if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin  
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT_2;     
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_WAIT_2;     
                     end
                     else begin
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT;                 
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_WAIT;                 
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
                         
                     end 
                 end 
@@ -737,18 +738,18 @@ always @ (posedge clk_i) begin
                     color_flash_bits_r[WAIT_BIT] <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[WAIT_BIT] : color_flash_bits_r[WAIT_BIT];
                     color_flash_bits_r[AIM_BIT]  <= (bot_buff_seq_counter_r[bot_buff_index_r]< 15) ? ~color_flash_bits_r[AIM_BIT] : color_flash_bits_r[AIM_BIT];
                     if(&bot_buff_seq_counter_r[bot_buff_index_r]) begin  
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_AIM;     
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= 0;
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_AIM;     
                     end                
                     else begin
-                        bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT_2;                 
-                        bot_buff_seq_counter_r[bot_buff_index_r] <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
+                        bot_buff_attack_st_r[bot_buff_index_r]      <= BOT_WAIT_2;                 
+                        bot_buff_seq_counter_r[bot_buff_index_r]    <= bot_buff_seq_counter_r[bot_buff_index_r] + 1;   
                     end                 
                 end 
                 default  : begin 
-                    color_flash_bits_r <= 0;
-                    bot_buff_attack_st_r[bot_buff_index_r] <= BOT_WAIT;
-                    bot_buff_seq_counter_r[bot_buff_index_r] <= 0;
+                    color_flash_bits_r                              <= 0;
+                    bot_buff_attack_st_r[bot_buff_index_r]          <= BOT_WAIT;
+                    bot_buff_seq_counter_r[bot_buff_index_r]        <= 0;
                 end 
             
             endcase 
@@ -764,34 +765,34 @@ always @ (posedge clk_i) begin
             case (bot_buff_walk_st_r[bot_buff_index_r])
                 WALKING_LEFT    : begin                    
                     if(bot_buff_x_increment_r[bot_buff_index_r] > 0) begin
-                        bot_buff_walk_st_r[bot_buff_index_r]          <= WALKING_LEFT;
-                        bot_buff_dir_r[bot_buff_index_r]          <= BOT_DIR_LEFT; 
-                        bot_buff_abs_x_r[bot_buff_index_r]        <= bot_buff_abs_x_r[bot_buff_index_r] - BOT_WALK_INC;
-                        bot_buff_x_increment_r[bot_buff_index_r]  <= bot_buff_x_increment_r[bot_buff_index_r] - BOT_WALK_INC;
+                        bot_buff_walk_st_r[bot_buff_index_r]        <= WALKING_LEFT;
+                        bot_buff_dir_r[bot_buff_index_r]            <= BOT_DIR_LEFT; 
+                        bot_buff_abs_x_r[bot_buff_index_r]          <= bot_buff_abs_x_r[bot_buff_index_r] - BOT_WALK_INC;
+                        bot_buff_x_increment_r[bot_buff_index_r]    <= bot_buff_x_increment_r[bot_buff_index_r] - BOT_WALK_INC;
                     end
                     else begin
-                        bot_buff_dir_r[bot_buff_index_r]          <= BOT_DIR_RIGHT;  
-                        bot_buff_walk_st_r[bot_buff_index_r]          <= WALKING_RIGHT;                        
+                        bot_buff_dir_r[bot_buff_index_r]            <= BOT_DIR_RIGHT;  
+                        bot_buff_walk_st_r[bot_buff_index_r]        <= WALKING_RIGHT;                        
                     end
                     
                 end 
                 WALKING_RIGHT   : begin 
                     if(bot_buff_x_increment_r[bot_buff_index_r] == 126) begin
-                        bot_buff_dir_r[bot_buff_index_r]          <= BOT_DIR_LEFT; 
-                        bot_buff_walk_st_r[bot_buff_index_r]          <= WALKING_LEFT;
+                        bot_buff_dir_r[bot_buff_index_r]            <= BOT_DIR_LEFT; 
+                        bot_buff_walk_st_r[bot_buff_index_r]        <= WALKING_LEFT;
                     end
                     else begin
-                        bot_buff_walk_st_r[bot_buff_index_r]      <= WALKING_RIGHT;
-                        bot_buff_dir_r[bot_buff_index_r]          <= BOT_DIR_RIGHT;     
-                        bot_buff_abs_x_r[bot_buff_index_r]        <= bot_buff_abs_x_r[bot_buff_index_r] + BOT_WALK_INC;
-                        bot_buff_x_increment_r[bot_buff_index_r]  <= bot_buff_x_increment_r[bot_buff_index_r] + BOT_WALK_INC;                        
+                        bot_buff_walk_st_r[bot_buff_index_r]        <= WALKING_RIGHT;
+                        bot_buff_dir_r[bot_buff_index_r]            <= BOT_DIR_RIGHT;     
+                        bot_buff_abs_x_r[bot_buff_index_r]          <= bot_buff_abs_x_r[bot_buff_index_r] + BOT_WALK_INC;
+                        bot_buff_x_increment_r[bot_buff_index_r]    <= bot_buff_x_increment_r[bot_buff_index_r] + BOT_WALK_INC;                        
                     end                
                 end 
                 default         : begin 
-                    bot_buff_walk_st_r[bot_buff_index_r]              <= bot_buff_walk_st_r[bot_buff_index_r];
+                    bot_buff_walk_st_r[bot_buff_index_r]            <= bot_buff_walk_st_r[bot_buff_index_r];
                 end 
             endcase 
-            walk_active_r <= FALSE;
+            walk_active_r                                           <= FALSE;
         end 
     end 
 end     
@@ -908,17 +909,17 @@ always @(*) begin
         inFrame_botID_r         <= inFrame_botID_e_r;
 end 
 
-assign bot_offset_e_w = bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
-                        bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET : 
-                       (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
-                       (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 16)   ? BOT_WALK_OFFSET_L2 :
-                       (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;
+assign bot_offset_e_w   = bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
+                            bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET : 
+                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
+                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 16)   ? BOT_WALK_OFFSET_L2 :
+                        (bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_e_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;
                        
-assign bot_offset_o_w = bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
-                        bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET :
-                       (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
-                       (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 16)   ? BOT_WALK_OFFSET_L2 :
-                       (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;
+assign bot_offset_o_w   = bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DEAD  ? BOT_DEAD_OFFSET : 
+                            bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_DYING ? BOT_DEAD_OFFSET :
+                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 8)    ? BOT_WALK_OFFSET_R1 : 
+                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 16)   ? BOT_WALK_OFFSET_L2 :
+                        (bot_buff_process_st_r[inFrame_botID_o_r] == BOT_SEQ_WALK) && (bot_buff_seq_counter_r[inFrame_botID_o_r] < 24)   ? BOT_WALK_OFFSET_R2 : BOT_WALK_OFFSET_L1;
 
 
 assign moonBot_addr_e_w = bot_buff_dir_r[inFrame_botID_e_r] == BOT_DIR_LEFT ? {bot_row_mux_e_r + bot_offset_e_w, bot_col_mux_e_r} : 
@@ -926,15 +927,15 @@ assign moonBot_addr_e_w = bot_buff_dir_r[inFrame_botID_e_r] == BOT_DIR_LEFT ? {b
 assign moonBot_addr_o_w = bot_buff_dir_r[inFrame_botID_o_r] == BOT_DIR_LEFT ? {bot_row_mux_o_r + bot_offset_o_w, bot_col_mux_o_r} :
                                                                            {bot_row_mux_o_r + bot_offset_o_w, ~bot_col_mux_o_r};
 
-assign moonROM_busy_o = moonROM_busy_r;
-assign moonROM_addr_o = bRAM_load_addr_r[MAP_MEM_SIZE-1:0];
-assign moonbotActive_o = (|(moonBot_active_r & EVEN_MASK) && (moonBot_color_e != GRN)) || (|(moonBot_active_r & ODD_MASK) && (moonBot_color_o != GRN));
+assign moonROM_busy_o   = moonROM_busy_r;
+assign moonROM_addr_o   = bRAM_load_addr_r[MAP_MEM_SIZE-1:0];
+assign moonbotActive_o  = (|(moonBot_active_r & EVEN_MASK) && (moonBot_color_e != GRN)) || (|(moonBot_active_r & ODD_MASK) && (moonBot_color_o != GRN));
 
-assign bot_x_o = bot_attack_x_r;
-assign bot_y_o = bot_attack_y_r;
-assign bot_fire_o = bot_fire_r;
-assign bot_dir_o = bot_fire_dir_r;
+assign bot_x_o          = bot_attack_x_r;
+assign bot_y_o          = bot_attack_y_r;
+assign bot_fire_o       = bot_fire_r;
+assign bot_dir_o        = bot_fire_dir_r;
 // DEBUG
-assign test_o = bot_ram_count_r;//test_o[0] = botControllerState_r == BOT_CTLR_IDLE? 1:0;//bot_buff_abs_x_r[0][7:0];//bot_ram_count_r; //{buff_bots_loaded_r[3:0], inFrame_min_index_r[3:0]};
+assign test_o           = bot_ram_count_r;//test_o[0] = botControllerState_r == BOT_CTLR_IDLE? 1:0;//bot_buff_abs_x_r[0][7:0];//bot_ram_count_r; //{buff_bots_loaded_r[3:0], inFrame_min_index_r[3:0]};
 //assign botaddr0 = bot_ram_abs_x_r[0][11:0];	
 endmodule
