@@ -69,7 +69,8 @@ localparam BOT_RAM_INIT_ADDR            = 4'b0000,
            BOT_RAM_SET_BIT              = 4'b0101, 
            BOT_RAM_SET_ADDR             = 4'b0110,
            BOT_RAM_BUF_CYCLE            = 4'b0111,
-           BOT_RAM_LOAD_DONE            = 4'b1000;
+           BOT_RAM_LOAD_DONE            = 4'b1000,
+           BOT_RAM_LOAD_BOSS            = 4'b1001;
 
            
 localparam BOT_CTLR_INIT_LOAD           = 4'b0000,
@@ -115,7 +116,7 @@ localparam BOT_ATTACK_SEQ_CNT   = 8;
 localparam CRIT_HITS                    = 2;   
 localparam AIM_BIT                      = 10,
            WAIT_BIT                     = 1;
-
+localparam BOSS_BOT_SCALE               = 2;
 localparam BOT_WALK_OFFSET_R1 = 0,
            BOT_WALK_OFFSET_R2 = 64,
            BOT_WALK_OFFSET_L1 = 128,
@@ -157,6 +158,7 @@ reg  [ATTACK_ST_BITS-1:0] bot_ram_attack_st_r   [0:MAX_BOT_CNT - 1];        // b
 reg                       bot_ram_walk_st_r     [0:MAX_BOT_CNT - 1];        // bot walking states 
 reg       [CRIT_HITS-1:0] bot_ram_damage_r      [0:MAX_BOT_CNT - 1];
 reg[MAX_BOT_CNT_BITS-1:0] bot_ram_check_r       [0:MAX_BOT_CNT - 1];        // check code that bot is valid in ram 
+reg                       bot_ram_boss_r        [0:MAX_BOT_CNT - 1];        // bot is a boss bot 
 //////////////////////
 
 //////////////////////
@@ -175,12 +177,14 @@ reg[MAX_BOT_CNT_BITS-1:0] bot_ram_check_r       [0:MAX_BOT_CNT - 1];        // c
 (* ram_style = "registers" *)reg                         bot_buff_walk_st_r        [0:MAX_BOTS_PER_FRAME - 1];        // bot walking states 
 (* ram_style = "registers" *)reg         [CRIT_HITS-1:0] bot_buff_damage_r         [0:MAX_BOTS_PER_FRAME - 1]; 
 (* ram_style = "registers" *)reg  [MAX_BOT_CNT_BITS-1:0] bot_buff_check_r          [0:MAX_BOTS_PER_FRAME - 1];
+(* ram_style = "registers" *)reg                         bot_buff_boss_r           [0:MAX_BOTS_PER_FRAME - 1];        // bot is a boss bot
 // TEMP REGISTERS           
 reg[ATTACK_ST_BITS-1:0] temp_attack_st_r;                               // bot attack states 
 reg temp_walk_st_r;                                                     // bot walking states 
 reg bot_fire_r;
 reg walk_active_r       = FALSE, 
-    attack_active_r     = FALSE;
+    attack_active_r     = FALSE,
+    boss_active_r       = FALSE;
     
 //////////////////////
 // BOT RAM DATA IN / OUT REGISTERS 
@@ -207,8 +211,9 @@ reg        [CRIT_HITS-1:0] bot_data_damage_r,
                            bot_data_damage_wr;  
 reg [MAX_BOT_CNT_BITS-1:0] bot_data_check_r  = 0;     
 reg [MAX_BOT_CNT_BITS-1:0] bot_data_check_wr = 0;
+reg                        bot_data_boss_r;
 
-reg [MAX_BOT_CNT_BITS-1:0] bot_damage_register = 0;
+reg [MAX_BOT_CNT-1:0] bot_damage_register = 0;
 reg bot_fire_dir_r;
 //////////////////////////////////////////////////////////////////////
 // ROMS 
@@ -245,7 +250,9 @@ initial begin
     mapLevelArray[1] <= LEVEL1;
     mapLevelArray[2] <= LEVEL2;
     mapLevelArray[3] <= LEVEL3;    
-
+    
+    //bot_data_boss_r  <= 0;
+    //bot_ram_boss_r   <= 0;
 end  
 
 // PROCESS THE BOT ROM COLOR OUTPUT
@@ -300,6 +307,8 @@ always @ (posedge clk_i) begin
         bot_ram_walk_st_r    [botRAM_addr_r]  <= bot_data_walk_st_wr      ;
         bot_ram_damage_r     [botRAM_addr_r]  <= bot_data_damage_wr       ;
         bot_ram_check_r      [botRAM_addr_r]  <= bot_data_check_wr        ;
+        bot_ram_boss_r       [botRAM_addr_r]  <= bot_data_boss_r;
+        
         
     end 
     else 
@@ -315,6 +324,7 @@ always @ (posedge clk_i) begin
     bot_data_walk_st_r                          <= bot_ram_walk_st_r     [botRAM_addr_r];
     bot_data_damage_r                           <= bot_ram_damage_r      [botRAM_addr_r];   
     bot_data_check_r                            <= bot_ram_check_r       [botRAM_addr_r];
+    bot_data_boss_r                             <= bot_ram_boss_r        [botRAM_addr_r];
         
 end 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// 
@@ -353,6 +363,7 @@ always @ (posedge clk_i) begin
         bot_data_walk_st_wr         <= WALKING_LEFT;
         bot_data_damage_wr          <= 0;     
         bot_data_check_wr           <= 0;
+        bot_data_boss_r             <= 0;
         
         bot_dying_toggle_bit        <= 0;
         bot_buff_valid_r            <= 0;                       // flag to indicate that the current slot of the buffer is valid         
@@ -798,7 +809,12 @@ always @ (posedge clk_i) begin
 end     
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////  
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// 
-
+//assign logo_active_w    = //(gameState_i == MG_SPLASH_SCRN) && 
+//                          (px_i > logoX_w) && (px_i < logoX_w + LOGO_W*LOGOSCALE + 1) && 
+//                          (py_i > logoY_w) && (py_i < logoY_w + LOGO_H*LOGOSCALE + 1) ? 1 : 0;
+//
+//assign logoCol_w        = (px_i - logoX_w) >> (LOGOSCALE>>1);
+//assign logoRow_w        = (py_i - logoY_w) >> (LOGOSCALE>>1);
 assign abs_x_r = pix_x + abs_x0_curr_i;
 
 always @ (posedge clk_i) begin  
@@ -819,13 +835,13 @@ always @ (posedge clk_i) begin
                 bot_col_r[i]          <= abs_x_r - bot_buff_abs_x_r[i];
                 bot_row_r[i]          <= pix_y - bot_buff_y_r[i];
                 moonBot_active_r[i]   <= bot_buff_valid_r[i] ? TRUE : FALSE;
-
+                //boss_active_r         <= bot_buff_boss_r[i]  ? TRUE : FALSE;
             end 
             else begin 
                 bot_col_r[i]          <= 0;
                 bot_row_r[i]          <= 0;        
                 moonBot_active_r[i]   <= FALSE;
-
+                //boss_active_r         <= FALSE;
             end     
                 
         end 
@@ -837,12 +853,13 @@ always @ (posedge clk_i) begin
                 bot_col_r[i]          <= abs_x_r - bot_buff_abs_x_r[i];
                 bot_row_r[i]          <= pix_y - bot_buff_y_r[i];
                 moonBot_active_r[i]   <= bot_buff_valid_r[i] ? TRUE : FALSE;
-
+                //boss_active_r         <= bot_buff_boss_r[i]  ? TRUE : FALSE;
             end    
             else begin 
                 bot_col_r[i]          <= 0;
                 bot_row_r[i]          <= 0;               
                 moonBot_active_r[i]   <= FALSE;
+                //boss_active_r         <= bot_buff_boss_r[i]  ? TRUE : FALSE;
             end    
         end    
     end

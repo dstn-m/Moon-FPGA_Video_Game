@@ -25,6 +25,7 @@ module MoonGame_TopModule #(
                             )
     (
     input clk_i, rst_i, BTNR_i, BTNL_i, BTNU_i, BTNC_i,
+    input fire_btn_n_i, scrn_right_n_i, jump_n_i, scrn_left_n_i,
     output hsync_o, vsync_o,
     output audioPWM_o, //audioPWM_n_o,
     output [3:0] red_o, grn_o, blu_o 
@@ -33,7 +34,10 @@ module MoonGame_TopModule #(
 // clocks 
 wire clk_25MHz, en_1kHz_w, clk_char_o;
 // buttons
-wire fwd_w, rvs_w, jump_w, mid_w, rst_w, scrn_refresh_w, char_active_w, char_body_w;  
+wire fwd_w, rvs_w, jump_w, mid_w, rst_w;
+wire fire_btn_w, fwd_btn_w, rvs_btn_w, jump_btn_w;
+wire fire_cmb_w, fwd_cmb_w, rvs_cmb_w, jump_cmb_w; 
+wire scrn_refresh_w, char_active_w, char_body_w;  
 // VGA wires
 wire[10:0] px_w, py_w; 
 wire disp_active_w, screenRefresh_w;
@@ -83,7 +87,7 @@ MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_w), .en_1kHz_o(en_1kHz_w));// 
 MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(rst_w), 
                         .px_i(px_w), .py_i(py_w),
                         .screenRefresh_i(screenRefresh_w),
-                        .fwd_i(fwd_w), .rvs_i(rvs_w), .jump_i(jump_w), .mid_i(mid_w),
+                        .fwd_i(fwd_cmb_w), .rvs_i(rvs_cmb_w), .jump_i(jump_cmb_w), .mid_i(fire_cmb_w),
                         .disp_active_i(disp_active_w), .color_o(color_w));
 ///////////////////////////////////
 //- PLAYER CONTROLS -//
@@ -92,7 +96,16 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(r
 // outputs: debounced signals
 PlayerControls PC(.clk_i(CLK_5MHZ_O), .en_i(en_1kHz_w), .rst_i(rst_w), 
                   .btnr_i(BTNR_i), .btnl_i(BTNL_i), .btnt_i(BTNU_i), .btnm_i(BTNC_i),
-                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w));
+                  .fire_btn_n_i(fire_btn_n_i), .scrn_right_n_i(scrn_right_n_i), 
+                  .jump_n_i(jump_n_i), .scrn_left_n_i(scrn_left_n_i),
+                  .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w),
+                  .fire_o(fire_btn_w), .fwd_btn_o(fwd_btn_w), 
+                  .rvs_btn_o(rvs_btn_w), .jump_btn_o(jump_btn_w));
+                  
+assign fire_cmb_w = fire_btn_w  | mid_w; 
+assign jump_cmb_w = jump_w      | jump_btn_w;
+assign fwd_cmb_w  = fwd_w       | fwd_btn_w;
+assign rvs_cmb_w  = rvs_w       | rvs_btn_w;    
                   
 /*                  
 map_engine #(.GND_LVL(351))
@@ -110,9 +123,9 @@ character_controller CC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .disp_active(disp_ac
 			 
 //- AUDIO ENGINE -//
 // Utilizes a PWM-based DAC to play stored audio files
-//AudioPWM_Top AGEN(
-//     .clk100MHz_i(clk_i), .rst_i(rst_i), .trigger_i(mid_w), .jump_i(jump_w),
-//     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
+AudioPWM_Top AGEN(
+     .clk100MHz_i(clk_buf_w), .rst_i(rst_i), .trigger_i(fire_cmb_w), .jump_i(jump_cmb_w),
+     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
 
 /*
 assign color = (char_active)	 ? char_color :

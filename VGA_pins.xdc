@@ -47,11 +47,44 @@ set_property IOSTANDARD LVCMOS33 [get_ports vsync_o]
 
 # AUDIO
 ##Sch name = JA1
-set_property PACKAGE_PIN J1 [get_ports {audioPWM_o}]					
-	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_o}]
+set_property PACKAGE_PIN J1 [get_ports {scrn_right_n_i}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {scrn_right_n_i}]
 ##Sch name = JA2
-#set_property PACKAGE_PIN L2 [get_ports {audioPWM_n_o}]					
-#	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_n_o}]
+set_property PACKAGE_PIN L2 [get_ports {jump_n_i}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {jump_n_i}]
+ ##Sch name = JA3
+set_property PACKAGE_PIN J2 [get_ports {scrn_left_n_i}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {scrn_left_n_i}]   
+##Sch name = JA4
+set_property PACKAGE_PIN G2 [get_ports {fire_btn_n_i}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {fire_btn_n_i}]
+##Sch name = JA7
+set_property PACKAGE_PIN H1 [get_ports {audioPWM_o}]					
+	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_o}]    
+    
+
+##Pmod Header JA
+##Sch name = JA1
+#set_property PACKAGE_PIN J1 [get_ports {JA[0]}]					
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA2
+#set_property PACKAGE_PIN L2 [get_ports {JA[1]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
 ##Sch name = JA3
-set_property PACKAGE_PIN J2 [get_ports {audioPWM_n_o}]					
-	set_property IOSTANDARD LVCMOS33 [get_ports {audioPWM_n_o}]
+#set_property PACKAGE_PIN J2 [get_ports {JA[2]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA4
+#set_property PACKAGE_PIN G2 [get_ports {JA[3]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA7
+#set_property PACKAGE_PIN H1 [get_ports {JA[4]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA8
+#set_property PACKAGE_PIN K2 [get_ports {JA[5]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA9
+#set_property PACKAGE_PIN H2 [get_ports {JA[6]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]
+##Sch name = JA10
+#set_property PACKAGE_PIN G3 [get_ports {JA[7]}]				
+	#set_property IOSTANDARD LVCMOS33 [get_ports {}]    
