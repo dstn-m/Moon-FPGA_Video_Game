@@ -114,35 +114,43 @@ wire [3:0]  barrier_left_w,
 assign barrier_left_w[3]  = (mapDataRAM_w[col_left_r][31:24]  == RIGHT_CORNER_O) || 
                             (mapDataRAM_w[col_left_r][31:24]  == RIGHT_EDGE_O)   ||
                             (mapDataRAM_w[col_left_r][31:24]  == COL_O)   ||
+                            (mapDataRAM_w[col_left_r][31:24]  == CUBE_O)   ||
                             (mapDataRAM_w[col_left_r][31:24]  == HILL_O);    
 assign barrier_left_w[2]  = (mapDataRAM_w[col_left_r][23:16]  == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][23:16]  == RIGHT_EDGE_O)   ||
                             (mapDataRAM_w[col_left_r][23:16]  == COL_O)   ||
+                            (mapDataRAM_w[col_left_r][23:16]  == CUBE_O)   ||
                             (mapDataRAM_w[col_left_r][23:16]  == HILL_O);
 assign barrier_left_w[1]  = (mapDataRAM_w[col_left_r][15:8]   == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][15:8]   == RIGHT_EDGE_O)   ||
                             (mapDataRAM_w[col_left_r][15:8]   == COL_O)   ||
+                            (mapDataRAM_w[col_left_r][15:8]   == CUBE_O)   ||
                             (mapDataRAM_w[col_left_r][15:8]   == HILL_O);
 assign barrier_left_w[0]  = (mapDataRAM_w[col_left_r][7:0]    == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][7:0]    == RIGHT_EDGE_O)   ||
                             (mapDataRAM_w[col_left_r][7:0]    == COL_O)   ||
+                            (mapDataRAM_w[col_left_r][7:0]    == CUBE_O)   ||
                             (mapDataRAM_w[col_left_r][7:0]    == HILL_O);
 
 assign barrier_right_w[3] = (mapDataRAM_w[col_right_r][31:24] == LEFT_CORNER_O)  || 
                             (mapDataRAM_w[col_right_r][31:24] == LEFT_EDGE_O)    ||
                             (mapDataRAM_w[col_right_r][31:24] == COL_O)    ||
+                            (mapDataRAM_w[col_right_r][31:24] == CUBE_O)    ||
                             (mapDataRAM_w[col_right_r][31:24] == HILL_O);        
 assign barrier_right_w[2] = (mapDataRAM_w[col_right_r][23:16] == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][23:16] == LEFT_EDGE_O)    ||
                             (mapDataRAM_w[col_right_r][23:16] == COL_O)    ||
+                            (mapDataRAM_w[col_right_r][23:16] == CUBE_O)    ||
                             (mapDataRAM_w[col_right_r][23:16] == HILL_O);        
 assign barrier_right_w[1] = (mapDataRAM_w[col_right_r][15:8]  == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][15:8]  == LEFT_EDGE_O)    ||
                             (mapDataRAM_w[col_right_r][15:8]  == COL_O)    ||
+                            (mapDataRAM_w[col_right_r][15:8]  == CUBE_O)    ||
                             (mapDataRAM_w[col_right_r][15:8]  == HILL_O);        
 assign barrier_right_w[0] = (mapDataRAM_w[col_right_r][7:0]   == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][7:0]   == LEFT_EDGE_O)    ||
                             (mapDataRAM_w[col_right_r][7:0]   == COL_O)    ||
+                            (mapDataRAM_w[col_right_r][7:0]   == CUBE_O)    ||
                             (mapDataRAM_w[col_right_r][7:0]   == HILL_O);
    
 

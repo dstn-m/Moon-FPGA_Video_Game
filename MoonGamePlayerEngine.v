@@ -208,7 +208,9 @@ always @ (posedge clk_i) begin
     end
     else begin
 		jump_prev <= jump;
-        if(gameState_i == MG_PLAY_LEVEL) begin 
+        if((gameState_i != MG_PLAY_LEVEL)   || 
+           (gameState_i != MG_PLAY_LEVEL_2) ||
+           (gameState_i != MG_PLAY_LEVEL_3)) begin 
         // DETERMINE NEXT SPRITE ACTIONS WHEN FRAME IS REFRESHED
             if(frameRefresh_i == TRUE) begin
                 if(fwd_i && !rvs_i)

@@ -46,6 +46,7 @@ module MoonGameMapEngine #(
     input [MAP_MEM_SIZE-1:0] moonROM_addr_i,
     input [10:0] px_i, py_i,
     input collision_right_i, collision_left_i,
+    input [2:0] map_select_i,
     output map_disp_active, frameLoaded_o, moonROM_ready_o, endOfMap_o, bg_active_o,
     output [3:0] surfaceActive_o,
     output [3:0]currColDisplay_o,
@@ -188,7 +189,10 @@ reg[3:0] loadingAddrOffset_r = 0,
 
 
 
-wire[MAPMEM_BITS-1:0] map_ROM_data_w;
+wire[MAPMEM_BITS-1:0] map_ROM_1_w,
+                      map_ROM_2_w,
+                      map_ROM_3_w,
+                      map_ROM_data_w;
 reg [MAPMEM_BITS-1:0] mapRAM_tail_r = 0, 
                       mapRAM_head_r = 10;
 
@@ -215,10 +219,16 @@ assign currentObject_w = activeLevel_w == 3 ? {mapDataRAM_r[currColDisplay_w][31
                          activeLevel_w == 0 ? {mapDataRAM_r[currColDisplay_w][7:1]   , 1'b0}:   // lowest bit indicates moonbot, disregard
                          EMPTY_O;                    
 
-// MAP ROM 
-map_rom       #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
-      MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_data_w));
-      
+// MAP ROMS
+map_rom         #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
+      MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_3_w));
+map_level_2_rom #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
+      MOON_MAP_1 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_2_w));
+map_level_3_rom #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
+      MOON_MAP_2 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_1_w));      
+assign map_ROM_data_w = (map_select_i == 0) ? map_ROM_1_w :
+                        (map_select_i == 1) ? map_ROM_2_w : map_ROM_3_w;
+                        
 assign mapROM_current_bytes_o = {map_ROM_data_w[24],map_ROM_data_w[16],map_ROM_data_w[8],map_ROM_data_w[0]};      
 //////////////////////////////////////////////////////////////////////////////////
 localparam FILL_OFFSET      = 0,
@@ -372,14 +382,31 @@ always @(*) begin
             tile_y_romOffset = CUBE_OFFSET;    
             tile_addr_r      = {(tile_row_w + tile_y_romOffset), tile_col_w};          
         end 
+        COL_O : begin 
+            if (LEFT_SIDE_w) begin
+                tile_y_romOffset = FLAT_OFFSET;           
+                tile_addr_r = {(tile_y_romOffset + {1'b0,  tile_col_w}), ~tile_row_w[3:0]}; // rotate tile 90 degrees left
+            end
+            else if (RIGHT_SIDE_w) begin
+                tile_y_romOffset = FLAT_OFFSET;           
+                tile_addr_r = {(tile_y_romOffset + {1'b0, ~tile_col_w}),  tile_row_w[3:0]}; // rotate 90 right
+            end
+            else begin
+                tile_y_romOffset = FILL_OFFSET;
+                tile_addr_r = {tile_row_w, tile_col_w};           
+            end         
+        end 
+        
         VOID_O : begin 
             if (LEFT_CORNER_w) begin
                 blackTile_r = 0; 
-                emptyTile_r = 1;
+                tile_y_romOffset = FILL_OFFSET;
+                tile_addr_r = {tile_row_w, tile_col_w}; 
             end
             else if (RIGHT_CORNER_w) begin
                 blackTile_r = 0; 
-                emptyTile_r = 1;
+                tile_y_romOffset = FILL_OFFSET;
+                tile_addr_r = {tile_row_w, tile_col_w}; 
             end        
             else 
                 blackTile_r = 1; 

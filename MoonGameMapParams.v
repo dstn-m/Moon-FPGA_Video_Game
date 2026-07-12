@@ -18,7 +18,7 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-parameter MAP_MAX_COLS     = 512,   // max possible address 
+parameter MAP_MAX_COLS     = 512,    // max possible address 
 parameter MAP_MAX_ADDR     = 127,    // max address populated
 parameter MAP_MEM_SIZE     = 8,
 

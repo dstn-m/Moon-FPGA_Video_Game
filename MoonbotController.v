@@ -312,37 +312,55 @@ wire botRAM_we_w = botRAM_we & ~botRAM_we_prev ? TRUE : FALSE;  // one-shot puls
                      
 // BOT RAM WRITE 
 always @ (posedge clk_i) begin
-    if(botRAM_we_w) begin
-        botRAM_data_write_done_r              <= TRUE;
-        bot_ram_process_st_r [botRAM_addr_r]  <= bot_data_process_st_wr   ;
-        bot_ram_abs_x_r      [botRAM_addr_r]  <= bot_data_abs_x_wr        ;
-        bot_ram_x_increment_r[botRAM_addr_r]  <= bot_data_x_increment_wr  ;
-        bot_ram_y_r          [botRAM_addr_r]  <= bot_data_y_wr            ;
-        bot_ram_dir_r        [botRAM_addr_r]  <= bot_data_dir_wr          ;
-        bot_ram_seq_counter_r[botRAM_addr_r]  <= bot_data_seq_counter_wr  ;
-        bot_ram_attack_st_r  [botRAM_addr_r]  <= bot_data_attack_st_wr    ;
-        bot_ram_walk_st_r    [botRAM_addr_r]  <= bot_data_walk_st_wr      ;
-        bot_ram_damage_r     [botRAM_addr_r]  <= bot_data_damage_wr       ;
-        bot_ram_check_r      [botRAM_addr_r]  <= bot_data_check_wr        ;
-        bot_ram_boss_r       [botRAM_addr_r]  <= bot_data_boss_wr         ;
-        
-        
+    if (rst_i) begin 
+        // clear the RAM 
+        for (i = 0; i < MAX_BOT_CNT - 1; i = i + 1) begin
+            //botRAM_data_write_done_r              <= TRUE;
+            bot_ram_process_st_r [i]  <= bot_data_process_st_wr   ;
+            bot_ram_abs_x_r      [i]  <= bot_data_abs_x_wr        ;
+            bot_ram_x_increment_r[i]  <= bot_data_x_increment_wr  ;
+            bot_ram_y_r          [i]  <= bot_data_y_wr            ;
+            bot_ram_dir_r        [i]  <= bot_data_dir_wr          ;
+            bot_ram_seq_counter_r[i]  <= bot_data_seq_counter_wr  ;
+            bot_ram_attack_st_r  [i]  <= bot_data_attack_st_wr    ;
+            bot_ram_walk_st_r    [i]  <= bot_data_walk_st_wr      ;
+            bot_ram_damage_r     [i]  <= bot_data_damage_wr       ;
+            bot_ram_check_r      [i]  <= bot_data_check_wr        ;
+            bot_ram_boss_r       [i]  <= bot_data_boss_wr         ;    
+        end 
     end 
-    else 
-        botRAM_data_write_done_r                    <= FALSE;    
-        
-    bot_data_process_st_r                       <= bot_ram_process_st_r  [botRAM_addr_r];
-    bot_data_abs_x_r                            <= bot_ram_abs_x_r       [botRAM_addr_r];
-    bot_data_x_increment_r                      <= bot_ram_x_increment_r [botRAM_addr_r];
-    bot_data_y_r                                <= bot_ram_y_r           [botRAM_addr_r];
-    bot_data_dir_r                              <= bot_ram_dir_r         [botRAM_addr_r];
-    bot_data_seq_counter_r                      <= bot_ram_seq_counter_r [botRAM_addr_r];
-    bot_data_attack_st_r                        <= bot_ram_attack_st_r   [botRAM_addr_r];
-    bot_data_walk_st_r                          <= bot_ram_walk_st_r     [botRAM_addr_r];
-    bot_data_damage_r                           <= bot_ram_damage_r      [botRAM_addr_r];   
-    bot_data_check_r                            <= bot_ram_check_r       [botRAM_addr_r];
-    bot_data_boss_r                             <= bot_ram_boss_r        [botRAM_addr_r];
-        
+    else begin 
+        if(botRAM_we_w) begin
+            botRAM_data_write_done_r              <= TRUE;
+            bot_ram_process_st_r [botRAM_addr_r]  <= bot_data_process_st_wr   ;
+            bot_ram_abs_x_r      [botRAM_addr_r]  <= bot_data_abs_x_wr        ;
+            bot_ram_x_increment_r[botRAM_addr_r]  <= bot_data_x_increment_wr  ;
+            bot_ram_y_r          [botRAM_addr_r]  <= bot_data_y_wr            ;
+            bot_ram_dir_r        [botRAM_addr_r]  <= bot_data_dir_wr          ;
+            bot_ram_seq_counter_r[botRAM_addr_r]  <= bot_data_seq_counter_wr  ;
+            bot_ram_attack_st_r  [botRAM_addr_r]  <= bot_data_attack_st_wr    ;
+            bot_ram_walk_st_r    [botRAM_addr_r]  <= bot_data_walk_st_wr      ;
+            bot_ram_damage_r     [botRAM_addr_r]  <= bot_data_damage_wr       ;
+            bot_ram_check_r      [botRAM_addr_r]  <= bot_data_check_wr        ;
+            bot_ram_boss_r       [botRAM_addr_r]  <= bot_data_boss_wr         ;
+            
+            
+        end 
+        else 
+            botRAM_data_write_done_r                    <= FALSE;    
+            
+        bot_data_process_st_r                       <= bot_ram_process_st_r  [botRAM_addr_r];
+        bot_data_abs_x_r                            <= bot_ram_abs_x_r       [botRAM_addr_r];
+        bot_data_x_increment_r                      <= bot_ram_x_increment_r [botRAM_addr_r];
+        bot_data_y_r                                <= bot_ram_y_r           [botRAM_addr_r];
+        bot_data_dir_r                              <= bot_ram_dir_r         [botRAM_addr_r];
+        bot_data_seq_counter_r                      <= bot_ram_seq_counter_r [botRAM_addr_r];
+        bot_data_attack_st_r                        <= bot_ram_attack_st_r   [botRAM_addr_r];
+        bot_data_walk_st_r                          <= bot_ram_walk_st_r     [botRAM_addr_r];
+        bot_data_damage_r                           <= bot_ram_damage_r      [botRAM_addr_r];   
+        bot_data_check_r                            <= bot_ram_check_r       [botRAM_addr_r];
+        bot_data_boss_r                             <= bot_ram_boss_r        [botRAM_addr_r];
+    end     
 end 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// 
@@ -396,14 +414,14 @@ always @ (posedge clk_i) begin
         bot_dmg_r                   <= 0;
         bot_dmg_prev_r              <= 1;
         //for (i = 0; i < MAX_BOT_CNT - 1; i = i + 1) begin
-            bot_damage_register  <= 0;
+        bot_damage_register         <= 0;
         
         //end 
         //
-        mapLevelArray[0] <= LEVEL0;
-        mapLevelArray[1] <= LEVEL1;
-        mapLevelArray[2] <= LEVEL2;
-        mapLevelArray[3] <= LEVEL3;  
+        mapLevelArray[0]            <= LEVEL0;
+        mapLevelArray[1]            <= LEVEL1;
+        mapLevelArray[2]            <= LEVEL2;
+        mapLevelArray[3]            <= LEVEL3;  
 
     end 
     else begin 
@@ -483,7 +501,7 @@ always @ (posedge clk_i) begin
                         bot_data_walk_st_wr         <= WALKING_LEFT;
                         bot_data_damage_wr          <= 0;   
                         bot_data_check_wr           <= BOT_VALID_CODE;
-                        bot_data_boss_wr            <= (botRAM_addr_r == 1) ? TRUE : FALSE;
+                        bot_data_boss_wr            <= FALSE;
                         
                         bRAM_load_st_r              <= BOT_RAM_TOGGLE_WEN;
                          
@@ -571,10 +589,13 @@ always @ (posedge clk_i) begin
             BOT_CTLR_IDLE            : begin 
                 //// wait for next frame
                 bot_data_check_wr                   <= FALSE;   // clear the valid code 
-                if(gameState_i != MG_PLAY_LEVEL) begin  // disable bots when not actively playing level
-                    botControllerState_r            <= BOT_CTLR_IDLE;  
-                end 
-                else if(frameRefresh_i) begin
+                //if((gameState_i != MG_PLAY_LEVEL)   || 
+                //   (gameState_i != MG_PLAY_LEVEL_2) ||
+                //   (gameState_i != MG_PLAY_LEVEL_3)) begin  // disable bots when not actively playing level
+                //    botControllerState_r            <= BOT_CTLR_IDLE;  
+                //end 
+                //else if(frameRefresh_i) begin
+                if(frameRefresh_i) begin
                 
                     botControllerState_r            <= BOT_CTLR_WAIT_CYCLE;//BOT_CTLR_CHECK_BOT_RIGHT;                   
                     buff_bots_loaded_r              <= 0;       // clear # of bots loaded 

@@ -26,6 +26,7 @@ module GraphicsController #(
     input fwd_i, rvs_i, jump_i, mid_i,
     input disp_active_i, screenRefresh_i,
     input [MG_STATEBITS-1:0] gameState_i,
+    input [2:0] map_select_i,
     output [PLAYER_MAX_DAMAGE-1:0]damage_o,
     output endOfMap_o,
     output ready_next_o,
@@ -438,6 +439,7 @@ MoonGameMapEngine MGME
                 .px_i(px_i), .py_i(py_i), 
                 .collision_right_i(collision_right_w), 
                 .collision_left_i(collision_left_w),
+                .map_select_i(map_select_i),
                 .map_disp_active(map_active_w), 
                 .bg_active_o(bg_active_w),
                 .frameLoaded_o(frameLoaded_w),
@@ -670,7 +672,9 @@ always@(*) begin
         color_r = moonbot_color_w;
     end    
 
-    else if (gameState_i == MG_PLAY_LEVEL) begin
+    else if ((gameState_i == MG_PLAY_LEVEL)  ||
+             (gameState_i == MG_PLAY_LEVEL_2) ||
+             (gameState_i == MG_PLAY_LEVEL_3)) begin
         color_r =  playerLaser_active_w                         ? laser_color_w :
                    botLaser_active_w                            ? laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
@@ -679,6 +683,17 @@ always@(*) begin
                    orb_active_w                                 ? orb_color_w : 
                    moon_border_w                                ? WHITE :BLACK;
     end
+    else if (gameState_i == MG_LEVEL_TRANSITION) begin 
+        
+        if(py_i < gameOver_y_r)
+            color_r = color_toggle  ? PURPLE : BLACK; // create a falling grid pattern that fills the screen    
+        else if (moonbotActive_w)
+            color_r = moonbot_color_w;
+        else if (~bg_active_w && star_active_r)  
+            color_r = WHITE;           
+        else 
+            color_r = (map_active_w) ? game_map_color_w : BLACK;
+    end 
     else begin
         color_r = BLACK;
     end
@@ -692,7 +707,8 @@ always @(posedge clk100MHz_i) begin
     end
     else begin
         color_toggle = (py_i[0]| px_i[0]) + 1;
-        if ((damage_display_w == 0) || (gameState_i == MG_PLAYERWIN)) begin 
+        if ((damage_display_w == 0) || (gameState_i == MG_PLAYERWIN) || 
+            (gameState_i == MG_LEVEL_TRANSITION)) begin 
             if(frameLoaded_w) begin
                 //if (logoShift_r[0]) begin 
                     if (gameOver_y_r >=  MAX_Y_CNT)

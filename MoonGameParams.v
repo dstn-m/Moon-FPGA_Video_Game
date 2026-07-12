@@ -26,14 +26,17 @@ parameter MAX_Y_CNT         = 479,  // maximum screen pixel y address
 //-- GAME STATES
 parameter MG_STATEBITS      = 4,
 
-parameter MG_INIT           = 3'b000,
-parameter MG_SPLASH_SCRN    = 3'b001, 
-parameter MG_MSG_SCRN       = 3'b010, 
-parameter MG_PLAY_LEVEL     = 3'b011,
-parameter MG_BOSS_LEVEL     = 3'b100,
-parameter MG_PLAYERWIN      = 3'b101, 
-parameter MG_PLAYERLOST     = 3'b110,  
-parameter MG_GAMEOVER       = 3'b111,
+parameter MG_INIT               = 4'b0000,
+parameter MG_SPLASH_SCRN        = 4'b0001, 
+parameter MG_MSG_SCRN           = 4'b0010, 
+parameter MG_PLAY_LEVEL         = 4'b0011,
+parameter MG_PLAY_LEVEL_2       = 4'b0100,
+parameter MG_PLAY_LEVEL_3       = 4'b0101,
+parameter MG_LEVEL_TRANSITION   = 4'b0110,
+parameter MG_LEVEL_LOADING      = 4'b0111,
+parameter MG_PLAYERWIN          = 4'b1000,
+parameter MG_PLAYERLOST         = 4'b1001, 
+parameter MG_GAMEOVER           = 4'b1010,  
 
 
 //////////////////////////
@@ -43,8 +46,10 @@ parameter BLACK            = 0,
 parameter BLUE             = 12'b0000_0000_1111,
 parameter WHITE            = 12'b1111_1111_1111,
 parameter RED              = 12'b1111_0000_0000,
+parameter LIGHT_RED        = 12'b1100_0000_0000,
+parameter MED_RED          = 12'b1110_0000_0000,
 parameter PURPLE           = 12'b1010_0100_1010,
-parameter LIGHT_GRN        = 12'b100011101100,
+parameter LIGHT_GRN        = 12'b1000_1110_1100,
 /////////////////////////
 /////////////////////////
 parameter startMsgX        = 166,
