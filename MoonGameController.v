@@ -57,6 +57,7 @@ wire rvs_en_w, fwd_en_w;
 reg[10:0] px_r, py_r;
 
 wire moonROM_busy_w;
+wire ready_next_w;
 
 reg fwd_p, rvs_p, jump_p, mid_p;
 wire fwd_e_w, rvs_e_w, jump_e_w, mid_e_w;
@@ -69,14 +70,15 @@ assign mid_e_w  =  mid_i & ~mid_p;
 //------------
 
 // graphics engine
-GraphicsController GC (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i(game_reset_w), 
-                       .px_i(px_r), .py_i(py_r),
-                       .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
-                       .screenRefresh_i(screenRefresh_i),
-                       .disp_active_i(disp_active_i), .moonROM_busy_o(moonROM_busy_w),
-                       .damage_o(damage_w),
-                       .endOfMap_o(endOfMap_w),
-                       .gameState_i(mgState_w), .color_o(color_o));
+GraphicsController GCTLR (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i(game_reset_w), 
+                          .px_i(px_r), .py_i(py_r),
+                          .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
+                          .screenRefresh_i(screenRefresh_i),
+                          .disp_active_i(disp_active_i), .moonROM_busy_o(moonROM_busy_w),
+                          .damage_o(damage_w),
+                          .endOfMap_o(endOfMap_w),
+                          .ready_next_o(ready_next_w),
+                          .gameState_i(mgState_w), .color_o(color_o));
 
 // L/R controller
 
@@ -123,7 +125,7 @@ always @(*) begin
         // game logic
         case(mgStateCurr_r) 
             MG_INIT: begin
-                mgStateNext_r <= MG_SPLASH_SCRN;
+                mgStateNext_r = MG_SPLASH_SCRN;
             end        
             MG_SPLASH_SCRN: begin
                 // PRESS ANY BUTTON TO GO TO NEXT STATE 
@@ -158,7 +160,7 @@ always @(*) begin
                 mgStateNext_r = MG_PLAY_LEVEL;
             end  
             MG_PLAYERWIN: begin
-                if((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
+                if(ready_next_w && (fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
                     mgStateNext_r = MG_INIT;
                     player_reset_r= TRUE;
                 end
@@ -167,7 +169,10 @@ always @(*) begin
                 end   
             end   
             MG_PLAYERLOST: begin
-                mgStateNext_r = MG_GAMEOVER;
+                if (ready_next_w) 
+                    mgStateNext_r = MG_GAMEOVER;
+                else 
+                    mgStateNext_r = MG_PLAYERLOST;
             end 
             MG_GAMEOVER: begin
                 if((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            

@@ -87,6 +87,7 @@ parameter FILL_O           = 8'b11111100,
 parameter EMPTY_O          = 8'b00000000,
 parameter VOID_O           = 8'b10101010,
 parameter CUBE_O           = 8'b11000000,
+parameter COL_O            = 8'b00011000,
 
 parameter [7:0]SURFACE_ACT = FLAT_O | LEFT_CORNER_O | RIGHT_CORNER_O | HILL_O | PLATFORM_O | CUBE_O,
 

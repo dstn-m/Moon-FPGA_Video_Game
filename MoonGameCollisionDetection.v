@@ -68,17 +68,17 @@ assign player_y_foot_w = player_y_i + 60;
 //////////////////////////////////////////////////////////////////////////////////
 wire [MAPMEM_BITS-1:0] mapDataRAM_w[0:DISPLAY_COLS];
 // parse out the contents of the ram
-assign mapDataRAM_w[0] = mapDataRAM_i[(MAPMEM_BITS-1)   :0];               
-assign mapDataRAM_w[1] = mapDataRAM_i[(MAPMEM_BITS*2)-1 :MAPMEM_BITS];     
-assign mapDataRAM_w[2] = mapDataRAM_i[(MAPMEM_BITS*3)-1 :MAPMEM_BITS*2];   
-assign mapDataRAM_w[3] = mapDataRAM_i[(MAPMEM_BITS*4)-1 :MAPMEM_BITS*3];   
-assign mapDataRAM_w[4] = mapDataRAM_i[(MAPMEM_BITS*5)-1 :MAPMEM_BITS*4];   
-assign mapDataRAM_w[5] = mapDataRAM_i[(MAPMEM_BITS*6)-1 :MAPMEM_BITS*5];   
-assign mapDataRAM_w[6] = mapDataRAM_i[(MAPMEM_BITS*7)-1 :MAPMEM_BITS*6];   
-assign mapDataRAM_w[7] = mapDataRAM_i[(MAPMEM_BITS*8)-1 :MAPMEM_BITS*7];   
-assign mapDataRAM_w[8] = mapDataRAM_i[(MAPMEM_BITS*9)-1 :MAPMEM_BITS*8];   
-assign mapDataRAM_w[9] = mapDataRAM_i[(MAPMEM_BITS*10)-1:MAPMEM_BITS*9];   
-assign mapDataRAM_w[10] = mapDataRAM_i[(MAPMEM_BITS*11)-1:MAPMEM_BITS*10];
+assign mapDataRAM_w[0]  = mapDataRAM_i[(MAPMEM_BITS-1)    :0];               
+assign mapDataRAM_w[1]  = mapDataRAM_i[(MAPMEM_BITS*2) -1 :MAPMEM_BITS];     
+assign mapDataRAM_w[2]  = mapDataRAM_i[(MAPMEM_BITS*3) -1 :MAPMEM_BITS*2];   
+assign mapDataRAM_w[3]  = mapDataRAM_i[(MAPMEM_BITS*4) -1 :MAPMEM_BITS*3];   
+assign mapDataRAM_w[4]  = mapDataRAM_i[(MAPMEM_BITS*5) -1 :MAPMEM_BITS*4];   
+assign mapDataRAM_w[5]  = mapDataRAM_i[(MAPMEM_BITS*6) -1 :MAPMEM_BITS*5];   
+assign mapDataRAM_w[6]  = mapDataRAM_i[(MAPMEM_BITS*7) -1 :MAPMEM_BITS*6];   
+assign mapDataRAM_w[7]  = mapDataRAM_i[(MAPMEM_BITS*8) -1 :MAPMEM_BITS*7];   
+assign mapDataRAM_w[8]  = mapDataRAM_i[(MAPMEM_BITS*9) -1 :MAPMEM_BITS*8];   
+assign mapDataRAM_w[9]  = mapDataRAM_i[(MAPMEM_BITS*10)-1 :MAPMEM_BITS*9];   
+assign mapDataRAM_w[10] = mapDataRAM_i[(MAPMEM_BITS*11)-1 :MAPMEM_BITS*10];
 //////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////
 // check columns to left and right of player for surfaces 
@@ -113,28 +113,36 @@ wire [3:0]  barrier_left_w,
      
 assign barrier_left_w[3]  = (mapDataRAM_w[col_left_r][31:24]  == RIGHT_CORNER_O) || 
                             (mapDataRAM_w[col_left_r][31:24]  == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][31:24]  == COL_O)   ||
                             (mapDataRAM_w[col_left_r][31:24]  == HILL_O);    
 assign barrier_left_w[2]  = (mapDataRAM_w[col_left_r][23:16]  == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][23:16]  == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][23:16]  == COL_O)   ||
                             (mapDataRAM_w[col_left_r][23:16]  == HILL_O);
 assign barrier_left_w[1]  = (mapDataRAM_w[col_left_r][15:8]   == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][15:8]   == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][15:8]   == COL_O)   ||
                             (mapDataRAM_w[col_left_r][15:8]   == HILL_O);
 assign barrier_left_w[0]  = (mapDataRAM_w[col_left_r][7:0]    == RIGHT_CORNER_O) ||
                             (mapDataRAM_w[col_left_r][7:0]    == RIGHT_EDGE_O)   ||
+                            (mapDataRAM_w[col_left_r][7:0]    == COL_O)   ||
                             (mapDataRAM_w[col_left_r][7:0]    == HILL_O);
 
 assign barrier_right_w[3] = (mapDataRAM_w[col_right_r][31:24] == LEFT_CORNER_O)  || 
                             (mapDataRAM_w[col_right_r][31:24] == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][31:24] == COL_O)    ||
                             (mapDataRAM_w[col_right_r][31:24] == HILL_O);        
 assign barrier_right_w[2] = (mapDataRAM_w[col_right_r][23:16] == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][23:16] == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][23:16] == COL_O)    ||
                             (mapDataRAM_w[col_right_r][23:16] == HILL_O);        
 assign barrier_right_w[1] = (mapDataRAM_w[col_right_r][15:8]  == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][15:8]  == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][15:8]  == COL_O)    ||
                             (mapDataRAM_w[col_right_r][15:8]  == HILL_O);        
 assign barrier_right_w[0] = (mapDataRAM_w[col_right_r][7:0]   == LEFT_CORNER_O)  ||
                             (mapDataRAM_w[col_right_r][7:0]   == LEFT_EDGE_O)    ||
+                            (mapDataRAM_w[col_right_r][7:0]   == COL_O)    ||
                             (mapDataRAM_w[col_right_r][7:0]   == HILL_O);
    
 

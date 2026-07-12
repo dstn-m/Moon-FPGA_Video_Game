@@ -123,9 +123,9 @@ character_controller CC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .disp_active(disp_ac
 			 
 //- AUDIO ENGINE -//
 // Utilizes a PWM-based DAC to play stored audio files
-AudioPWM_Top AGEN(
-     .clk100MHz_i(clk_buf_w), .rst_i(rst_i), .trigger_i(fire_cmb_w), .jump_i(jump_cmb_w),
-     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
+//AudioPWM_Top AGEN(
+//     .clk100MHz_i(clk_buf_w), .rst_i(rst_i), .trigger_i(fire_cmb_w), .jump_i(jump_cmb_w),
+//     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
 
 /*
 assign color = (char_active)	 ? char_color :

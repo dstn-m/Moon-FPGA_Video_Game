@@ -28,6 +28,7 @@ module GraphicsController #(
     input [MG_STATEBITS-1:0] gameState_i,
     output [PLAYER_MAX_DAMAGE-1:0]damage_o,
     output endOfMap_o,
+    output ready_next_o,
     output moonROM_busy_o,
     output [11:0] color_o
     );
@@ -63,6 +64,7 @@ wire collision_left_w,
      grounded_w;
      
 wire frameLoaded_w;
+
 
 wire [11:0] char_color_w, 
             text_color_w, 
@@ -149,7 +151,7 @@ reg color_toggle;
 wire [PLAYER_MAX_DAMAGE-1:0] damage_display_w;
 
 wire [3:0] orb_col_w, orb_row_w;
-wire[11:0] orb_addr_w;
+wire[8:0] orb_addr_w;
 wire [PLAYER_MAX_DAMAGE-1:0] orb_active_w;
 wire[11:0] orb_color_w;
 
@@ -318,7 +320,7 @@ assign star_y_w = py_i[9:1];
 reg [9:0] star_x_r [15:0];      // x bank
 reg [8:0] star_y_r [15:0];      // y bank 
 reg[6:0] star_toggle_x_r;  // rand toggle 
-reg[3:0] star_toggle_y_r;  // rand toggle
+reg[4:0] star_toggle_y_r;  // rand toggle
 reg[7:0] star_counter;      // timer to trigger the LFSRs 
 reg star_active_r;              // active flag
 
@@ -375,7 +377,7 @@ always @(posedge clk100MHz_i) begin
             star_counter <= star_counter + 1;
             if(&star_counter[7:0]) begin 
                 star_toggle_x_r   <= {star_toggle_x_r[5:0], star_toggle_x_r[6] ^ star_toggle_x_r[3]};
-                star_toggle_y_r   <= {star_toggle_y_r[2:0], star_toggle_y_r[3] ^ star_toggle_y_r[1]};
+                star_toggle_y_r   <= {star_toggle_y_r[3:0], star_toggle_y_r[4] ^ star_toggle_y_r[2]};
             end     
         end     
                         // set active to true in a '+' shape to mimic a small star
@@ -385,24 +387,24 @@ always @(posedge clk100MHz_i) begin
                          (star_x_w == star_x_r[star_toggle_x_r[3:0]]+1) && (star_y_w == star_y_r[star_toggle_y_r[3:0]])     ? 1 :
                          (star_x_w == star_x_r[star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[star_toggle_y_r[3:0]]+1)   ? 1 :
                         // set active to true in a '+' shape to mimic a small star
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]])   && (star_y_w == star_y_r[star_toggle_x_r[3:0]]-1)   ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]]-1) && (star_y_w == star_y_r[star_toggle_x_r[3:0]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]])   && (star_y_w == star_y_r[star_toggle_x_r[3:0]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]]+1) && (star_y_w == star_y_r[star_toggle_x_r[3:0]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]])   && (star_y_w == star_y_r[star_toggle_x_r[3:0]]+1)   ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[4:1]])   && (star_y_w == star_y_r[star_toggle_y_r[4:1]]-1)   ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[4:1]]-1) && (star_y_w == star_y_r[star_toggle_y_r[4:1]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[4:1]])   && (star_y_w == star_y_r[star_toggle_y_r[4:1]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[4:1]]+1) && (star_y_w == star_y_r[star_toggle_y_r[4:1]])     ? 1 :
+                         (star_x_w == star_x_r[star_toggle_x_r[4:1]])   && (star_y_w == star_y_r[star_toggle_y_r[4:1]]+1)   ? 1 :
                         // set active single pixels to mimic smaller stars 
                          (star_x_w == star_x_r[star_toggle_x_r[4:1]])   && (star_y_w == star_y_r[star_toggle_x_r[6:3]])     ? 1 :
                          (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[star_toggle_x_r[4:1]])     ? 1 :
                          (star_x_w == star_x_r[star_toggle_x_r[6:3]])   && (star_y_w == star_y_r[star_toggle_x_r[5:2]])     ? 1 :
 
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]-1]) && (star_y_w == star_y_r[star_toggle_x_r[4:1]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]-2]) && (star_y_w == star_y_r[star_toggle_x_r[5:2]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_y_r[3:0]-3]) && (star_y_w == star_y_r[star_toggle_x_r[6:3]])     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] + 16)  && (star_y_w == star_x_r[star_toggle_x_r[4:1]])     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[3:0]] + 32 ) && (star_y_w == star_x_r[star_toggle_x_r[5:2]])     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] - 24)  && (star_y_w == star_x_r[star_toggle_x_r[6:3]])     ? 1 :
                          
-                         (star_x_w == star_x_r[~star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[~star_toggle_y_r[3:0]])   ? 1 :
+                         (star_x_w == star_x_r[~star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[~star_toggle_y_r[4:1]] + 16)   ? 1 :
                          
                          (star_x_w == star_y_r[star_toggle_x_r[3:0]])   && (star_y_w == star_x_r[star_toggle_x_r[4:1]])     ? 1 :
-                         (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[~star_toggle_y_r[3:0]])    ? 1 : 
+                         (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[~star_toggle_y_r[4:1]])    ? 1 : 
                         // drive one based on star_counter to toggle more frequently 
                          (star_x_w == star_x_r[star_counter[7:4]])      && (star_y_w == star_y_r[star_counter[7:4]])        ? 1 : 0;                      
     end
@@ -508,7 +510,7 @@ MoonbotController MMGBOT
                 .bot_damaged_i(bot_damaged_w),
                 .bot_fire_o(bot_fire_w),
                 .bot_dir_o(bot_dir_w),
-                .moonbotActive_o(moonbotActive_w), //.test_o(obj_wire),
+                .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
                 .color_o(moonbot_color_w)); 
 // char controller
 
@@ -608,41 +610,41 @@ always@(*) begin
         color_r = (obj_wire[0] == TRUE) ? WHITE : RED;
     end     
     */
+    if (px_i > 72 && px_i < 76 && py_i >36 && py_i < 40) begin 
+        color_r = (obj_wire[0] == TRUE) ? GRN : RED;
+    end 
     ///////////////////////////////////////////////////////////////////
     else if(text_active_w) begin
         color_r = text_color_w;
     end
     else if (gameState_i == MG_SPLASH_SCRN) begin
-        color_r =   ((py_i < 16) && color_toggle) ? LIGHT_GRN :
-                    (py_i == 16 ) ? LIGHT_GRN :
-                    (py_i == 17 ) ? LIGHT_GRN :
-                    (py_i == 18 ) ? LIGHT_GRN :
-                    (py_i == 462) ? LIGHT_GRN :
-                    (py_i == 463) ? LIGHT_GRN :
-                    (py_i == 464) ? LIGHT_GRN :
-                    ((py_i > 464) && color_toggle) ? LIGHT_GRN :
-                    logo_active_w ? logo_color_w : BLACK;
+        color_r =   ((py_i < 16) && color_toggle)   ? LIGHT_GRN :
+                    (py_i == 16 )                   ? LIGHT_GRN :
+                    (py_i == 17 )                   ? LIGHT_GRN :
+                    (py_i == 18 )                   ? LIGHT_GRN :
+                    (py_i == 462)                   ? LIGHT_GRN :
+                    (py_i == 463)                   ? LIGHT_GRN :
+                    (py_i == 464)                   ? LIGHT_GRN :
+                    ((py_i > 464) && color_toggle)  ? LIGHT_GRN :
+                    logo_active_w                   ? logo_color_w : BLACK;
     end    
     else if (gameState_i == MG_MSG_SCRN) begin
-        color_r =   moon_active_w ? moon_color_w : 
-                    ((py_i < 16) && color_toggle) ? LIGHT_GRN :
-                    (py_i == 16 ) ? LIGHT_GRN :
-                    (py_i == 17 ) ? LIGHT_GRN :
-                    (py_i == 18 ) ? LIGHT_GRN :
-                    (py_i == 462) ? LIGHT_GRN :
-                    (py_i == 463) ? LIGHT_GRN :
-                    (py_i == 464) ? LIGHT_GRN :
-                    ((py_i > 464) && color_toggle) ? LIGHT_GRN : BLACK;
+        color_r =   moon_active_w                   ? moon_color_w : 
+                    ((py_i < 16) && color_toggle)   ? LIGHT_GRN :
+                    (py_i == 16 )                   ? LIGHT_GRN :
+                    (py_i == 17 )                   ? LIGHT_GRN :
+                    (py_i == 18 )                   ? LIGHT_GRN :
+                    (py_i == 462)                   ? LIGHT_GRN :
+                    (py_i == 463)                   ? LIGHT_GRN :
+                    (py_i == 464)                   ? LIGHT_GRN :
+                    ((py_i > 464) && color_toggle)  ? LIGHT_GRN : BLACK;
     end  
     else if (gameState_i == MG_PLAYERWIN) begin 
-        color_r =  //(logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
-                   (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
-                     pod_active_w ? pod_color_w :    
-                    (~bg_active_w && star_active_r) ? WHITE :                     
-                   (!bg_active_w) ? game_map_color_w : 
-
-                   bg_active_w ? game_map_color_w :
-                   BLACK;
+        color_r =  (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
+                    pod_active_w                                ? pod_color_w : 
+                  (~bg_active_w && star_active_r)               ? WHITE :                     
+                  (!bg_active_w)                                ? game_map_color_w : 
+                    bg_active_w                                 ? game_map_color_w : BLACK;
     end 
     else if(char_active_w) begin
         color_r = char_color_w;
@@ -653,36 +655,25 @@ always@(*) begin
   
         else if(py_i < gameOver_y_r)
             color_r = (logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
-                       color_toggle ?    PURPLE : BLACK; // create a falling grid pattern that fills the screen
+                       color_toggle                             ? PURPLE : BLACK; // create a falling grid pattern that fills the screen
         else if (~bg_active_w && star_active_r)  
             color_r = WHITE;           
         else 
             color_r = (map_active_w) ? game_map_color_w : BLACK;
-        //RED;
+
     end 
     else if (moonbotActive_w) begin 
         color_r = moonbot_color_w;
     end    
 
     else if (gameState_i == MG_PLAY_LEVEL) begin
-        color_r =  playerLaser_active_w ? laser_color_w :
-                   botLaser_active_w    ? laser_color_w :
+        color_r =  playerLaser_active_w                         ? laser_color_w :
+                   botLaser_active_w                            ? laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
-                   (~bg_active_w && star_active_r) ? WHITE : 
-                   (map_active_w) ? game_map_color_w : 
-                   orb_active_w ? orb_color_w :
-                   BLACK;
+                   (~bg_active_w && star_active_r)              ? WHITE : 
+                   map_active_w                                 ? game_map_color_w : 
+                   orb_active_w                                 ? orb_color_w : BLACK;
     end
- 
-
-    /*
-    else if (map_active_w) begin
-        color_r <= (gameState_i == MG_PLAY_LEVEL) ? game_map_color_w : BLACK;
-    end
-    else if (moon_active_w) begin
-        color_r <= (gameState_i == MG_PLAY_LEVEL) ? moon_color_w : BLACK;
-    end  
-    */  
     else begin
         color_r = BLACK;
     end
@@ -696,7 +687,7 @@ always @(posedge clk100MHz_i) begin
     end
     else begin
         color_toggle = (py_i[0]| px_i[0]) + 1;
-        if (damage_display_w == 0) begin 
+        if ((damage_display_w == 0) || (gameState_i == MG_PLAYERWIN)) begin 
             if(frameLoaded_w) begin
                 //if (logoShift_r[0]) begin 
                     if (gameOver_y_r >=  MAX_Y_CNT)
@@ -708,6 +699,8 @@ always @(posedge clk100MHz_i) begin
         end         
     end 
 end  
+
+assign ready_next_o = (gameOver_y_r == MAX_Y_CNT) ? TRUE : FALSE;
 
 assign damage_o = damage_display_w;
 
