@@ -24,7 +24,7 @@ parameter MAX_Y_CNT         = 479,  // maximum screen pixel y address
 
 //////////////////////////
 //-- GAME STATES
-parameter MG_STATEBITS      = 3,
+parameter MG_STATEBITS      = 4,
 
 parameter MG_INIT           = 3'b000,
 parameter MG_SPLASH_SCRN    = 3'b001, 
@@ -45,6 +45,12 @@ parameter WHITE            = 12'b1111_1111_1111,
 parameter RED              = 12'b1111_0000_0000,
 parameter PURPLE           = 12'b1010_0100_1010,
 parameter LIGHT_GRN        = 12'b100011101100,
+/////////////////////////
+/////////////////////////
+parameter startMsgX        = 166,
+parameter startMsgY        = 335,
+parameter moonTextX        = 300,
+parameter moonTextY        = 8,
 /////////////////////////
 parameter DIR_FWD          = 1,
 parameter DIR_RVS          = 0,

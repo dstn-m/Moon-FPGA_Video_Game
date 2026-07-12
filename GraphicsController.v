@@ -58,7 +58,8 @@ wire char_body_w,
      map_active_w, 
      bg_active_w,
      text_active_w, 
-     logo_active_w;
+     logo_active_w,
+     moon_border_w;
 wire collision_left_w, 
      collision_right_w, 
      grounded_w;
@@ -397,16 +398,17 @@ always @(posedge clk100MHz_i) begin
                          (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[star_toggle_x_r[4:1]])     ? 1 :
                          (star_x_w == star_x_r[star_toggle_x_r[6:3]])   && (star_y_w == star_y_r[star_toggle_x_r[5:2]])     ? 1 :
 
-                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] + 16)  && (star_y_w == star_x_r[star_toggle_x_r[4:1]])     ? 1 :
-                         (star_x_w == star_y_r[star_toggle_y_r[3:0]] + 32 ) && (star_y_w == star_x_r[star_toggle_x_r[5:2]])     ? 1 :
-                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] - 24)  && (star_y_w == star_x_r[star_toggle_x_r[6:3]])     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] + 16)  && (star_y_w == star_x_r[star_toggle_x_r[4:1]] + 16)     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[3:0]] + 32 ) && (star_y_w == star_x_r[star_toggle_x_r[5:2]] + 32)     ? 1 :
+                         (star_x_w == star_y_r[star_toggle_y_r[4:1]] - 24)  && (star_y_w == star_x_r[star_toggle_x_r[6:3]] - 24)     ? 1 :
                          
                          (star_x_w == star_x_r[~star_toggle_x_r[3:0]])   && (star_y_w == star_y_r[~star_toggle_y_r[4:1]] + 16)   ? 1 :
                          
                          (star_x_w == star_y_r[star_toggle_x_r[3:0]])   && (star_y_w == star_x_r[star_toggle_x_r[4:1]])     ? 1 :
                          (star_x_w == star_x_r[star_toggle_x_r[5:2]])   && (star_y_w == star_y_r[~star_toggle_y_r[4:1]])    ? 1 : 
                         // drive one based on star_counter to toggle more frequently 
-                         (star_x_w == star_x_r[star_counter[7:4]])      && (star_y_w == star_y_r[star_counter[7:4]])        ? 1 : 0;                      
+                         (star_x_w == star_x_r[star_counter[7:4]])      && (star_y_w == star_y_r[star_counter[7:4]])        ? 1 : 
+                         (star_x_w == star_x_r[star_counter[6:3]])      && (star_y_w == star_y_r[star_counter[6:3]])        ? 1 :0;                      
     end
 
         
@@ -641,7 +643,7 @@ always@(*) begin
     end  
     else if (gameState_i == MG_PLAYERWIN) begin 
         color_r =  (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
-                    pod_active_w                                ? pod_color_w : 
+                    pod_active_w                                ? pod_color_w :                   
                   (~bg_active_w && star_active_r)               ? WHITE :                     
                   (!bg_active_w)                                ? game_map_color_w : 
                     bg_active_w                                 ? game_map_color_w : BLACK;
@@ -656,6 +658,8 @@ always@(*) begin
         else if(py_i < gameOver_y_r)
             color_r = (logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
                        color_toggle                             ? PURPLE : BLACK; // create a falling grid pattern that fills the screen
+        else if (moonbotActive_w)
+            color_r = moonbot_color_w;
         else if (~bg_active_w && star_active_r)  
             color_r = WHITE;           
         else 
@@ -672,7 +676,8 @@ always@(*) begin
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                    (~bg_active_w && star_active_r)              ? WHITE : 
                    map_active_w                                 ? game_map_color_w : 
-                   orb_active_w                                 ? orb_color_w : BLACK;
+                   orb_active_w                                 ? orb_color_w : 
+                   moon_border_w                                ? WHITE :BLACK;
     end
     else begin
         color_r = BLACK;
@@ -700,6 +705,10 @@ always @(posedge clk100MHz_i) begin
     end 
 end  
 
+assign moon_border_w = ( (star_x_w > ((moonTextX/2)-2)) && (star_x_w < (moonTextX/2 + 8*3+3)) &&
+                        ((star_y_w == ((moonTextY/2)-1)) || (star_y_w == ((moonTextY/2)+ 8)))) ? 1 :
+                        ((star_x_w == moonTextX/2-2) || (star_x_w == moonTextX/2 + 8*3 + 3)) && 
+                        ((star_y_w > moonTextY/2-1)  &&  (star_y_w < moonTextY/2 + 8)) ? 1 : 0;
 assign ready_next_o = (gameOver_y_r == MAX_Y_CNT) ? TRUE : FALSE;
 
 assign damage_o = damage_display_w;

@@ -73,12 +73,7 @@ localparam GAP              = 2;
 localparam C_H              = 7;
 localparam C_W              = 5;
 localparam LINE_HEIGHT      = 16;
-           
-localparam startMsgX        = 166;
-localparam startMsgY        = 335;
-localparam moonTextX        = 300;
-localparam moonTextY        = 8;
-
+          
 
 localparam TEXT_IDLE        = 0,
            TEXT_BUSY        = 1,
@@ -493,12 +488,12 @@ always @(posedge clk_i) begin
                         textEndIndex_r     <= 6;                       
                                             
                     end                 
-                    else if(px_i == startMsgX-16 && py_i == startMsgY + 16 * 3) begin 
+                    else if(px_i == startMsgX-16 && py_i == lineStart_y_r[12]) begin//startMsgY + 16 * 3) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
                         msg_select_r    <= 4;  
                         x0              <= startMsgX-16;
-                        y0              <= startMsgY + 16 * 3; 
+                        y0              <= lineStart_y_r[12]; 
                         textScale_r     <= 2; 
                         textColor       <= BLACK;
                         textEndIndex_r     <= 22;                       

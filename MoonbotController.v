@@ -267,7 +267,8 @@ end
 
 // PROCESS THE BOT ROM COLOR OUTPUT
 always @(posedge clk_i) begin 
-    
+    //if (boss_target_area_w)
+    //    color_r <= GRN;
     if(|(moonBot_active_r & EVEN_MASK) &&  moonBot_color_e != GRN) begin       
         if(bot_buff_process_st_r[inFrame_botID_e_r] == BOT_SEQ_ATTACK)           
             color_r <= moonBot_color_e + color_flash_bits_r;
@@ -517,7 +518,7 @@ always @ (posedge clk_i) begin
                             bRAM_load_st_r          <= BOT_RAM_BUF_CYCLE;       
                         end                         
                         else begin                  
-                            bRAM_load_st_r          <= BOT_RAM_SET_BOSS_DATA;//BOT_RAM_LOAD_DONE;
+                            bRAM_load_st_r          <= (bot_ram_count_r) ? BOT_RAM_SET_BOSS_DATA : BOT_RAM_LOAD_DONE; // do not add boss if no bots loaded 
                         end        
                            
                     end        
@@ -1052,15 +1053,15 @@ assign moonROM_busy_o   = moonROM_busy_r;
 assign moonROM_addr_o   = bRAM_load_addr_r[MAP_MEM_SIZE-1:0];
 assign moonbotActive_o  = (|(moonBot_active_r & EVEN_MASK) && (moonBot_color_e != GRN)) || (|(moonBot_active_r & ODD_MASK) && (moonBot_color_o != GRN));
 //(moonBot_color_o != GRN));
-assign boss_target_area_w = (boss_active_w && (abs_x_r >= (bot_buff_abs_x_r[inFrame_botID_r] + 24)) && (abs_x_r < (bot_buff_abs_x_r[inFrame_botID_r] + 48)) &&
-                                              (pix_y   >= (bot_buff_y_r[inFrame_botID_r] + 6))      && (pix_y   < (bot_buff_y_r[inFrame_botID_r] + 12)));
+assign boss_target_area_w = (boss_active_w && (abs_x_r >= (bot_buff_abs_x_r[inFrame_botID_r] + 38)) && (abs_x_r < (bot_buff_abs_x_r[inFrame_botID_r] + 90)) &&
+                                              (pix_y   >= (bot_buff_y_r[inFrame_botID_r] + 12))      && (pix_y   < (bot_buff_y_r[inFrame_botID_r] + 44)));
 assign bot_dmg_w        = bot_dmg_r & ~bot_dmg_prev_r;                            
 assign bot_x_o          = bot_attack_x_r;
 assign bot_y_o          = bot_attack_y_r;
 assign bot_fire_o       = bot_fire_r;
 assign bot_dir_o        = bot_fire_dir_r;
 
-assign boss_active_w    = &bot_boss_check_r;
+assign boss_active_w    = |bot_boss_check_r;
 // DEBUG
 assign test_o[0]           = boss_active_w;//test_o[0] = botControllerState_r == BOT_CTLR_IDLE? 1:0;//bot_buff_abs_x_r[0][7:0];//bot_ram_count_r; //{buff_bots_loaded_r[3:0], inFrame_min_index_r[3:0]};
 //assign botaddr0 = bot_ram_abs_x_r[0][11:0];	

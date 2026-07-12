@@ -108,7 +108,8 @@ localparam  WEAPON_IDLE     = 2'b00,
             WEAPON_RECOIL   = 2'b10;
 localparam FLASH_X_OFFSET = 54,
            FLASH_Y_OFFSET = 17;
-///////////////////////////////////           
+///////////////////////////////////  
+// PLAYER DAMAGE REGS/WIRES          
 localparam IMPACT_BIT   = 2;
 reg[11:0] damage_color_r = 0;
 reg [5:0] damage_timer_r = 0;    
@@ -116,7 +117,7 @@ reg       damage_flag_r = 0, damage_flag_prev_r;
 reg [3:0] damage_count_r = 0;  
 reg [PLAYER_MAX_DAMAGE - 1:0] damage_display_r = 5'b11111;
 wire damaged_w;
-assign damaged_w = damage_flag_r & ~ damage_flag_prev_r;
+assign damaged_w = damage_flag_r & ~ damage_flag_prev_r;    // oneshot pulse when player is hit 
 ///////////////////////////////////
 
 reg [1:0] weapon_st_r = WEAPON_IDLE, weapon_st_prev_r;      
@@ -139,43 +140,43 @@ reg player_dir = DIR_FWD;
 ///////////////////////////////////
 always @ (posedge clk_i) begin 
     if(rst_i) begin
-        damage_color_r  <= 0;
-        damage_timer_r  <= 0; 
-        damage_flag_r   <= 0; 
-        damage_flag_prev_r <= 0;
-        damage_count_r  <= 0; 
-        damage_display_r <= 5'b11111;
+        damage_color_r      <= 0;
+        damage_timer_r      <= 0; 
+        damage_flag_r       <= 0; 
+        damage_flag_prev_r  <= 0;
+        damage_count_r      <= 0; 
+        damage_display_r    <= 5'b11111;
         
     end
     else begin 
-        damage_flag_prev_r <= damage_flag_r;
-        damage_count_r <= (chary >= MAX_Y_CNT) ?                   PLAYER_MAX_DAMAGE :
-                          (damaged_w ) ? damage_count_r + 1 :
-                                                                   damage_count_r;
-        damage_display_r <= (chary >= MAX_Y_CNT) ?                 0:
-                            (damaged_w ) ? damage_display_r >> 1 :
-                                                                     damage_display_r;
+        damage_flag_prev_r <= damage_flag_r;                                            // store  current damage flag 
         
- //       else begin 
-            if(character_active_o && botLaser_active_i) begin                 
-                damage_flag_r                   <= TRUE;
-                damage_timer_r                  <= 0;
+        damage_count_r <= (chary >= MAX_Y_CNT) ? PLAYER_MAX_DAMAGE  :                   // player has fallen, dead   
+                          (damaged_w )         ? damage_count_r + 1 :                   // player shot, increment damage counter
+                                                 damage_count_r;                        // maintain current damage counter 
+                          
+        damage_display_r <= (chary >= MAX_Y_CNT) ? 0 :                                  // player dead, clear the life counter on screen
+                            (damaged_w )         ? damage_display_r >> 1 :              // player shot, right shift damage display register 
+                                                   damage_display_r;                    // maintain current damage display counter  
+                                                   
+        if(character_active_o && botLaser_active_i) begin                                            
+            damage_flag_r                   <= TRUE;                                    // player shot
+            damage_timer_r                  <= 0;                                       // clear the damage display timer 
+        end 
+        else if (frameRefresh_i && damage_flag_r) begin                                 // check if player was hit during last frame 
+            // animate character flashing when hit by a bot laser 
+            damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
+            damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1]  : damage_color_r [3:1];
+            if(&damage_timer_r) begin
+                damage_timer_r              <= 0;
+                damage_flag_r               <= 0;
+                damage_color_r              <= 0;
             end 
-            else if (frameRefresh_i && damage_flag_r) begin
-                // animate character flashing when hit by a bot laser 
-                damage_color_r [11:9] <=  (damage_timer_r & 4'b1000) ?  ~damage_color_r [11:9] : damage_color_r [11:9];
-                damage_color_r [3:1] <=   (damage_timer_r & 4'b1000) ?  ~damage_color_r [3:1]  : damage_color_r [3:1];
-                if(&damage_timer_r) begin
-                    damage_timer_r              <= 0;
-                    damage_flag_r               <= 0;
-                    damage_color_r              <= 0;
-                end 
-                else begin
-                    damage_timer_r              <= damage_timer_r + 1;               
-                end         
-            end 
-        //end
-
+            else begin
+                damage_timer_r              <= damage_timer_r + 1;               
+            end         
+        end 
+        // if player is dead, animate as a ghost by altering color 
         if(damage_count_r == PLAYER_MAX_DAMAGE) begin 
             damage_color_r <= 12'b1010_1010_1010;
         end 
@@ -434,25 +435,24 @@ flash_rom FLASH_ROM_1 (.clk_i(clk_i), .addr(flash_addr_w), .color_o(flash_color)
 assign fall_increment = (charstate_Curr == state_FALLING) && (dy_counter == 32)? 0 :
                         (charstate_Curr == state_FALLING) && (dy_counter <  8) ? 1 :
                         (charstate_Curr == state_FALLING) && (dy_counter < 18) ? 2 :
-                        (charstate_Curr == state_FALLING) && (dy_counter < 26) ? 4 ://3 :
-                        (charstate_Curr == state_FALLING) && (dy_counter < 31) ? 6 : //4 : 
-                                                                                 8;//6;
+                        (charstate_Curr == state_FALLING) && (dy_counter < 26) ? 4 :
+                        (charstate_Curr == state_FALLING) && (dy_counter < 31) ? 6 :
+                                                                                 8;
 ///////////////////////////////////
 // PLAYER BODY COORDINATES
 ///////////////////////////////////
-assign charx_w = (player_dir == DIR_RVS) ? charx - 25 : CHAR_X_START;  // keep torso in same position when reversed
-assign char_col 	= 	pix_x - charx_w; //(char_active && rvs_i) ? body_dir - (pix_x - charx) :
+assign charx_w      = (player_dir == DIR_RVS) ? charx - 25 : CHAR_X_START;  // keep torso in same position when reversed
+assign char_col 	= 	pix_x - charx_w; 
                                                      
 assign char_row 	= pix_y - chary + char_offset;
  
 assign char_body_w  = char_disp && (char_col <= PLAYER_FRONT_OFFSET);       // main parts of character head/torso
 assign char_body    = char_body_w;
-//assign jump_pulse 	= jump & ~jump_prev;
 
 assign char_offset = weapon_st_r == WEAPON_FIRING ? 0 :
                      weapon_st_r == WEAPON_RECOIL ? CHAR_H :
                      grounded_r                   ? 0 : CHAR_H;
-                       // !grounded_r ? CHAR_H : 0;
+
 assign char_active 	= ((pix_x >= charx_w) && (pix_x < (charx_w + WIDTH)) &&
                        (pix_y >= chary) && (pix_y < (chary + CHAR_H)));
 assign char_disp 	= char_active && (char_color != GRN); 
@@ -495,7 +495,7 @@ assign foot_x_start_w = (player_dir == DIR_RVS) ?  foot_x_f : foot_x_b;
 assign foot_x_stop_w =  (player_dir == DIR_RVS) ?  foot_x_b : foot_x_f; 
 
 ///////////////////////////////////
-// MUZZLE FLASH
+// MUZZLE FLASH ANIMATION 
 assign flash_x_w = (player_dir == DIR_RVS) ? (charx_w - 7) : (charx_w + FLASH_X_OFFSET);
 assign flash_y_w = chary + FLASH_Y_OFFSET;
 
@@ -514,17 +514,17 @@ assign fire_o = (weapon_st_r == WEAPON_RECOIL) && (weapon_st_prev_r == WEAPON_FI
 ///////////////////////////////////
 assign character_active_o = char_disp || leg_disp || flash_active_w;
 
-assign player_x_o = charx_w;
-assign player_y_o = chary;
+assign player_x_o   = charx_w;
+assign player_y_o   = chary;
 assign player_dir_o = player_dir;
 
-assign leg_color_w  = leg_color | damage_color_r;
-assign char_color_w = char_color | damage_color_r;
+assign leg_color_w  = leg_color  | damage_color_r;  // combine player color with damage color 
+assign char_color_w = char_color | damage_color_r;  // combine player color with damage color 
 	
-assign color_o 		= flash_active_w ? flash_color :
-                      char_disp  ? char_color_w :
-				      leg_disp   ? leg_color_w  :
-				      GRN;
+assign color_o 		= flash_active_w ? flash_color :// muzzle flash of weapon
+                      char_disp     ? char_color_w ://
+				      leg_disp      ? leg_color_w  :// char body/leg colors 
+                                      GRN;                             
 	
 assign damage_display_o = damage_display_r; 
 
