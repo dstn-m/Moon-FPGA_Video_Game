@@ -223,6 +223,10 @@ always @(*) begin
             end 
             MG_LEVEL_LOADING : begin 
                 if(moonROM_busy_done_w) begin           // wait for new bot RAM to load from the map  
+                    if(map_select_r == 0) begin 
+                        mgStateNext_r   = MG_PLAY_LEVEL_1;  
+                                              
+                    end                    
                     if(map_select_r == 1) begin 
                         mgStateNext_r   = MG_PLAY_LEVEL_2;  
                                               
@@ -238,13 +242,13 @@ always @(*) begin
             end 
             MG_PLAYERWIN: begin
                 if(ready_next_w && (fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
-                    mgStateNext_r   = MG_INIT;
-                    player_reset_next_r  = TRUE;
-                    map_select_next_r = map_select_r;
+                    mgStateNext_r           = MG_INIT;
+                    player_reset_next_r     = TRUE;
+                    map_select_next_r       = map_select_r;
                 end
                 else begin
-                    mgStateNext_r       = MG_PLAYERWIN;
-                    map_select_next_r   = map_select_r;
+                    mgStateNext_r           = MG_PLAYERWIN;
+                    map_select_next_r       = map_select_r;
                 end   
             end   
             MG_PLAYERLOST: begin
@@ -255,12 +259,17 @@ always @(*) begin
                 map_select_next_r = map_select_r;    
             end 
             MG_GAMEOVER: begin
-                // play again 
-                if((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
+                // restart game from level 1 
+                if(rvs_e_w ) begin            
                     mgStateNext_r       = MG_INIT;
                     player_reset_next_r = TRUE;
                     map_select_next_r   = 0;
                 end
+                else if (fwd_e_w) begin 
+                    mgStateNext_r               = MG_LEVEL_LOADING;
+                    game_level_transition_next_r= TRUE;
+                    map_select_next_r           = map_select_r;
+                end 
                 // remain on game over screen 
                 else begin
                     mgStateNext_r = MG_GAMEOVER;
