@@ -154,13 +154,31 @@ always @(*) begin
             MG_MSG_SCRN :begin 
                 // PRESS FIRE BUTTON TO PLAY GAME
                 if (mid_e_w) begin //((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
-                    mgStateNext_r       = MG_PLAY_LEVEL;
+                    mgStateNext_r       = MG_LEVEL_TEXT;
                 end
                 else begin               
                     mgStateNext_r       = MG_MSG_SCRN;
                 end    
                 map_select_next_r       = 0;                
             end 
+            MG_LEVEL_TEXT : begin 
+                if(ready_next_w) begin   
+                    if(map_select_r == 0) begin 
+                        mgStateNext_r   = MG_PLAY_LEVEL;  
+                                              
+                    end                    
+                    if(map_select_r == 1) begin 
+                        mgStateNext_r   = MG_PLAY_LEVEL_2;  
+                                              
+                    end 
+                    else if(map_select_r == 2) begin 
+                        mgStateNext_r   = MG_PLAY_LEVEL_3; 
+                    end
+                end 
+                    else 
+                        mgStateNext_r = MG_LEVEL_TEXT;                   
+            end
+           
             MG_PLAY_LEVEL: begin
                 map_select_next_r   = 0;
                 if(damage_w == 0) begin 
@@ -223,17 +241,19 @@ always @(*) begin
             end 
             MG_LEVEL_LOADING : begin 
                 if(moonROM_busy_done_w) begin           // wait for new bot RAM to load from the map  
-                    if(map_select_r == 0) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL_1;  
-                                              
-                    end                    
-                    if(map_select_r == 1) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL_2;  
-                                              
-                    end 
-                    else if(map_select_r == 2) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL_3; 
-                    end 
+                   mgStateNext_r = MG_LEVEL_TEXT;
+
+                   //if(map_select_r == 0) begin 
+                    //    mgStateNext_r   = MG_PLAY_LEVEL;  
+                    //                          
+                    //end                    
+                    //if(map_select_r == 1) begin 
+                    //    mgStateNext_r   = MG_PLAY_LEVEL_2;  
+                    //                          
+                    //end 
+                    //else if(map_select_r == 2) begin 
+                    //    mgStateNext_r   = MG_PLAY_LEVEL_3; 
+                    //end 
                 end              
                 else begin 
                     mgStateNext_r       = MG_LEVEL_LOADING; 

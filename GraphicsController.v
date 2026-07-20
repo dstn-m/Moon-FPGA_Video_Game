@@ -39,7 +39,7 @@ module GraphicsController #(
  // REGISTERS
 //----------
 reg [11:0] color_r;
-reg [10:0] gameOver_y_r = 0; 
+reg [10:0] animate_transition_counter_r = 0; 
 // WIRES
 wire moonROM_busy_w, moonbotActive_w, moonROM_ready_w;
 wire [MAP_MEM_SIZE-1:0] moonROM_addr_w;
@@ -520,7 +520,8 @@ MoonbotController MMGBOT
 
 // text controller   
 MoonGameTextController 
-    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .textActive_o(text_active_w), .color_o(text_color_w));
+    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .map_select_i(map_select_i), 
+          .textActive_o(text_active_w), .color_o(text_color_w));
     
 MoonGameLogo_rom MGLR (.clk_i(clk100MHz_i), .addr(logoAddr_w), .color_o(logo_color_w));
 bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w));   
@@ -643,6 +644,17 @@ always@(*) begin
                     (py_i == 464)                   ? LIGHT_GRN :
                     ((py_i > 464) && color_toggle)  ? LIGHT_GRN : BLACK;
     end  
+    else if (gameState_i == MG_LEVEL_TEXT) begin 
+        color_r =   moon_active_w                   ? moon_color_w : 
+                    ((py_i < 16) && color_toggle)   ? PURPLE :
+                    (py_i == 16 )                   ? PURPLE :
+                    (py_i == 17 )                   ? PURPLE :
+                    (py_i == 18 )                   ? PURPLE :
+                    (py_i == 462)                   ? PURPLE :
+                    (py_i == 463)                   ? PURPLE :
+                    (py_i == 464)                   ? PURPLE :
+                    ((py_i > 464) && color_toggle)  ? PURPLE : BLACK;    
+    end 
     else if (gameState_i == MG_PLAYERWIN) begin 
         color_r =  (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                     pod_active_w                                ? pod_color_w :                   
@@ -657,7 +669,7 @@ always@(*) begin
         if (moon_active_w)
             color_r = moon_color_w;
   
-        else if(py_i < gameOver_y_r)
+        else if(py_i < animate_transition_counter_r)
             color_r = (logo_active_w && (logo_color_w != BLACK))? logo_color_w : 
                        color_toggle                             ? PURPLE : BLACK; // create a falling grid pattern that fills the screen
         else if (moonbotActive_w)
@@ -685,7 +697,7 @@ always@(*) begin
     end
     else if (gameState_i == MG_LEVEL_TRANSITION) begin 
         
-        if(py_i < gameOver_y_r)
+        if(py_i < animate_transition_counter_r)
             color_r = color_toggle  ? PURPLE : BLACK; // create a falling grid pattern that fills the screen    
         else if (moonbotActive_w)
             color_r = moonbot_color_w;
@@ -699,25 +711,27 @@ always@(*) begin
     end
 end
 
-// animate red screen when game over 
+// animate screen transitions
 always @(posedge clk100MHz_i) begin
     if (rst_i) begin
-        gameOver_y_r <= 0;
+        animate_transition_counter_r <= 0;
         color_toggle <= 0;
     end
     else begin
         color_toggle = (py_i[0]| px_i[0]) + 1;
         if ((damage_display_w == 0) || (gameState_i == MG_PLAYERWIN) || 
-            (gameState_i == MG_LEVEL_TRANSITION)) begin 
+            (gameState_i == MG_LEVEL_TRANSITION) || (gameState_i == MG_LEVEL_TEXT)) begin 
             if(frameLoaded_w) begin
                 //if (logoShift_r[0]) begin 
-                    if (gameOver_y_r >=  MAX_Y_CNT)
-                        gameOver_y_r <= MAX_Y_CNT;
+                    if (animate_transition_counter_r >=  MAX_Y_CNT)
+                        animate_transition_counter_r <= MAX_Y_CNT;
                     else 
-                        gameOver_y_r <= gameOver_y_r + 3;
+                        animate_transition_counter_r <= animate_transition_counter_r + 3;
                 //end        
             end   
-        end         
+        end
+        else   
+            animate_transition_counter_r <= 0;
     end 
 end  
 
@@ -725,7 +739,7 @@ assign moon_border_w = ( (star_x_w > ((moonTextX/2)-2)) && (star_x_w < (moonText
                         ((star_y_w == ((moonTextY/2)-1)) || (star_y_w == ((moonTextY/2)+ 8)))) ? 1 :
                         ((star_x_w == moonTextX/2-2) || (star_x_w == moonTextX/2 + 8*3 + 3)) && 
                         ((star_y_w > moonTextY/2-1)  &&  (star_y_w < moonTextY/2 + 8)) ? 1 : 0;
-assign ready_next_o = (gameOver_y_r == MAX_Y_CNT) ? TRUE : FALSE;
+assign ready_next_o = (animate_transition_counter_r == MAX_Y_CNT) ? TRUE : FALSE;
 
 assign damage_o = damage_display_w;
 
