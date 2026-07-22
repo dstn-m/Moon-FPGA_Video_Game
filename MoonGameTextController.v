@@ -60,7 +60,7 @@ module MoonGameTextController #(
                             `include "MoonGameParams.v"
                             )
     (
-        input clk_i, rst_i, 
+        input clk_i, rst_i, difficulty_sel_i,
         input [10:0] px_i, py_i,
         input [MG_STATEBITS-1:0] gameState_i,
         input [2:0] map_select_i,
@@ -119,6 +119,9 @@ reg [5:0]   LEVEL_123_TXTDisp[6:0];
 wire [5:0]  LEVEL_NUM_TXT [1:0];
 reg [5:0]   FWD_LEVEL_RETRY_TXT [23:0];
 reg [5:0]   GAME_RESTART_TXT [25:0];
+reg [5:0]   DIFFICULTY_TXT [36:0];
+reg [5:0]   FIRE_START_TXT [18:0];
+reg [5:0]   ESCAPE_TXT [15:0];
 
 // COORDINATE ARRAYS 
 reg [10:0]  lineStart_x_r = 16;
@@ -134,7 +137,10 @@ localparam ANY_KEY_START_SEL    = 0,
            LEVEL_123_SEL        = 6,
            LEVEL_NUM_SEL        = 7,
            FWD_LEVEL_RETRY_SEL  = 8,
-           GAME_RESTART_SEL= 9;
+           GAME_RESTART_SEL     = 9,
+           DIFFICULTY_SEL       = 10,
+           FIRE_START_SEL       = 11,
+           ESCAPE_SEL           = 12;
 
 integer i;
 initial begin
@@ -373,7 +379,86 @@ initial begin
     GAME_RESTART_TXT[22]    = `G;    
     GAME_RESTART_TXT[23]    = `A;    
     GAME_RESTART_TXT[24]    = `M; 
-    GAME_RESTART_TXT[25]    = `E;     
+    GAME_RESTART_TXT[25]    = `E;
+    
+    DIFFICULTY_TXT[0]     = `P;
+    DIFFICULTY_TXT[1]     = `R;
+    DIFFICULTY_TXT[2]     = `E;
+    DIFFICULTY_TXT[3]     = `S;
+    DIFFICULTY_TXT[4]     = `S;
+    DIFFICULTY_TXT[5]     = `SP;
+    DIFFICULTY_TXT[6]     = `J;
+    DIFFICULTY_TXT[7]     = `U;
+    DIFFICULTY_TXT[8]     = `M;
+    DIFFICULTY_TXT[9]     = `P;    
+    DIFFICULTY_TXT[10]    = `SP;
+    DIFFICULTY_TXT[11]    = `T;
+    DIFFICULTY_TXT[12]    = `O;
+    DIFFICULTY_TXT[13]    = `SP;
+    DIFFICULTY_TXT[14]    = `S;
+    DIFFICULTY_TXT[15]    = `E;
+    DIFFICULTY_TXT[16]    = `L;    
+    DIFFICULTY_TXT[17]    = `E;
+    DIFFICULTY_TXT[18]    = `C;
+    DIFFICULTY_TXT[19]    = `T;
+    DIFFICULTY_TXT[20]    = `SP;
+    DIFFICULTY_TXT[21]    = `D;    
+    DIFFICULTY_TXT[22]    = `I;
+    DIFFICULTY_TXT[23]    = `F;  
+    DIFFICULTY_TXT[24]    = `F;   
+    DIFFICULTY_TXT[25]    = `I;   
+    DIFFICULTY_TXT[26]    = `C;   
+    DIFFICULTY_TXT[27]    = `U;   
+    DIFFICULTY_TXT[28]    = `L;   
+    DIFFICULTY_TXT[29]    = `T;   
+    DIFFICULTY_TXT[30]    = `Y;   
+    DIFFICULTY_TXT[31]    = `SP; // 0-31 
+    DIFFICULTY_TXT[32]    = `E;  // EASY = 32-35 
+    DIFFICULTY_TXT[33]    = `A;   
+    DIFFICULTY_TXT[34]    = `S;   
+    DIFFICULTY_TXT[35]    = `Y;   
+    DIFFICULTY_TXT[36]    = `H;  // HARD = 36-39   
+    DIFFICULTY_TXT[37]    = `A;   
+    DIFFICULTY_TXT[38]    = `R;   
+    DIFFICULTY_TXT[39]    = `D;  
+
+    FIRE_START_TXT[0]     = `P;
+    FIRE_START_TXT[1]     = `R;
+    FIRE_START_TXT[2]     = `E;
+    FIRE_START_TXT[3]     = `S;
+    FIRE_START_TXT[4]     = `S;
+    FIRE_START_TXT[5]     = `SP;
+    FIRE_START_TXT[6]     = `F;
+    FIRE_START_TXT[7]     = `I;
+    FIRE_START_TXT[8]     = `R;
+    FIRE_START_TXT[9]     = `E;
+    FIRE_START_TXT[10]    = `SP;    
+    FIRE_START_TXT[11]    = `T;
+    FIRE_START_TXT[12]    = `O;
+    FIRE_START_TXT[13]    = `SP;
+    FIRE_START_TXT[14]    = `S;
+    FIRE_START_TXT[15]    = `T;
+    FIRE_START_TXT[16]    = `A;
+    FIRE_START_TXT[17]    = `R;    
+    FIRE_START_TXT[18]    = `T;
+
+    ESCAPE_TXT[0]     = `Y;
+    ESCAPE_TXT[1]     = `O;
+    ESCAPE_TXT[2]     = `U;
+    ESCAPE_TXT[3]     = `SP;
+    ESCAPE_TXT[4]     = `E;
+    ESCAPE_TXT[5]     = `S;
+    ESCAPE_TXT[6]     = `C;
+    ESCAPE_TXT[7]     = `A;
+    ESCAPE_TXT[8]     = `P;
+    ESCAPE_TXT[9]     = `E;
+    ESCAPE_TXT[10]    = `D;    
+    ESCAPE_TXT[11]    = `SP;
+    ESCAPE_TXT[12]    = `F;
+    ESCAPE_TXT[13]    = `R;
+    ESCAPE_TXT[14]    = `O;
+    ESCAPE_TXT[15]    = `M;
+  
 end    
 //--- ASCII DRIVER ---//
 AsciiDriver  //#(.SCALE(TEXTSCALE))
@@ -408,6 +493,9 @@ always @(posedge clk_i) begin
         
         //if (clk_counter_r == 3) begin 
             case(gameState_i)
+                // set up chars to display depending on line for each state  
+                // assign text properties, similar to a function call 
+                // include start index and # chars to display on the current line
                 MG_SPLASH_SCRN: begin
                     if(px_i == startMsgX && py_i == startMsgY) begin 
                         textStart_r     <= 1;    
@@ -422,10 +510,7 @@ always @(posedge clk_i) begin
                                
                             
                 end 
-                MG_MSG_SCRN: begin
-                    // set up chars to display depending on line 
-                    // assign text properties, similar to a function call 
-                    // include start index and # chars to display on the current line 
+                MG_MSG_SCRN: begin 
                     if(px_i == startMsgX && py_i == lineStart_y_r[12]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
@@ -492,17 +577,50 @@ always @(posedge clk_i) begin
                         textEndIndex_r     <= 99;                        
                                             
                     end
-                    else if(px_i == startMsgX && py_i == startMsgY) begin 
+                    else if(px_i == startMsgX-16*4 && py_i == lineStart_y_r[20]) begin 
                         textStart_r     <= 1;  
                         textStartIndex_r<= 0;
-                        msg_select_r    <= ANY_KEY_START_SEL;  
-                        x0              <= startMsgX;
-                        y0              <= startMsgY; 
+                        msg_select_r    <= DIFFICULTY_SEL;  
+                        x0              <= startMsgX-16*4;
+                        y0              <= lineStart_y_r[20]; 
                         textScale_r     <= 2; 
                         textColor       <= PURPLE;
-                        textEndIndex_r     <= ANY_KEY_START_TXTLen;                       
+                        textEndIndex_r     <= 31;                       
                                             
-                    end 
+                    end                    
+                    else if(px_i == startMsgX+16*7 && py_i == lineStart_y_r[21]) begin 
+                        textStart_r     <= 1;  
+                        textStartIndex_r<= (difficulty_sel_i == DIFF_EASY) ? 32 : 36;
+                        msg_select_r    <= DIFFICULTY_SEL;  
+                        x0              <= startMsgX+16*7;
+                        y0              <= lineStart_y_r[21]; 
+                        textScale_r     <= 2; 
+                        textColor       <= (difficulty_sel_i == DIFF_EASY) ? WHITE : RED;
+                        textEndIndex_r  <= (difficulty_sel_i == DIFF_EASY) ? 35 : 39;                       
+                                            
+                    end
+                    else if(px_i == startMsgX+32 && py_i == lineStart_y_r[23]) begin 
+                        textStart_r     <= 1;  
+                        textStartIndex_r<= 0;
+                        msg_select_r    <= FIRE_START_SEL;  
+                        x0              <= startMsgX+32;
+                        y0              <= lineStart_y_r[23]; 
+                        textScale_r     <= 2; 
+                        textColor       <= WHITE;
+                        textEndIndex_r  <= 18;                       
+                                            
+                    end
+                    //else if(px_i == startMsgX && py_i == startMsgY) begin 
+                    //    textStart_r     <= 1;  
+                    //    textStartIndex_r<= 0;
+                    //    msg_select_r    <= ANY_KEY_START_SEL;  
+                    //    x0              <= startMsgX;
+                    //    y0              <= startMsgY; 
+                    //    textScale_r     <= 2; 
+                    //    textColor       <= PURPLE;
+                    //    textEndIndex_r     <= ANY_KEY_START_TXTLen;                       
+                    //                        
+                    //end 
                     else begin
                         textStartIndex_r<= textStartIndex_r;//textStartIndex_r + textEndIndex_r + 1 ;   
                         msg_select_r    <= msg_select_r;
@@ -510,9 +628,7 @@ always @(posedge clk_i) begin
                         y0              <= y0;
                         textScale_r     <= textScale_r; 
                         textColor       <= textColor;
-                        textEndIndex_r     <= textEndIndex_r;                      
-                    
-                    
+                        textEndIndex_r     <= textEndIndex_r;                                         
                     end 
                   
                     
@@ -530,11 +646,11 @@ always @(posedge clk_i) begin
                         textEndIndex_r     <= 4;                        
                                             
                     end               
-                    else if(px_i == 192 + 62 && py_i == lineStart_y_r[20]) begin 
+                    else if(px_i == 192 + 58 && py_i == lineStart_y_r[20]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
                         msg_select_r    <= LEVEL_NUM_SEL;
-                        x0              <= 192 + 64;
+                        x0              <= 192 + 58;
                         y0              <= lineStart_y_r[20]; 
                         textScale_r     <= 4; 
                         textColor       <= LIGHT_GRN;
@@ -557,8 +673,9 @@ always @(posedge clk_i) begin
                                             
                     end  
                 end
-                        // 'MOON'                
+               
                 MG_PLAY_LEVEL_2: begin
+                        // 'MOON'                 
                     if(px_i == moonTextX && py_i == moonTextY) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
@@ -571,8 +688,9 @@ always @(posedge clk_i) begin
                                             
                     end   
                 end 
-                            // 'MOON'
+
                 MG_PLAY_LEVEL_3: begin
+                            // 'MOON'
                     if(px_i == moonTextX && py_i == moonTextY) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
@@ -613,15 +731,26 @@ always @(posedge clk_i) begin
                     //    textEndIndex_r     <= 6;                       
                     //                        
                     //end                 
-                    if(px_i == startMsgX-16 && py_i == lineStart_y_r[12]) begin//ANY_KEY_START_TXTY + 16 * 3) begin 
+                    if(px_i == 224 && py_i == lineStart_y_r[1]) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
-                        msg_select_r    <= 4;  
-                        x0              <= startMsgX-16;
+                        msg_select_r    <= SUCCESS_SEL;  
+                        x0              <= 224;
+                        y0              <= lineStart_y_r[1]; 
+                        textScale_r     <= 4; 
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= 6;                       
+                                            
+                    end                    
+                    else if(px_i == startMsgX+16 && py_i == lineStart_y_r[12]) begin//ANY_KEY_START_TXTY + 16 * 3) begin 
+                        textStart_r     <= 1;    
+                        textStartIndex_r<= 0;
+                        msg_select_r    <= FIRE_START_SEL;  
+                        x0              <= startMsgX+16;
                         y0              <= lineStart_y_r[12]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
-                        textEndIndex_r     <= 22;                       
+                        textEndIndex_r     <= 18;                       
                                             
                     end                 
                 end
@@ -629,7 +758,7 @@ always @(posedge clk_i) begin
                     if(px_i == 224 && py_i == lineStart_y_r[1]) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
-                        msg_select_r    <= 5;  
+                        msg_select_r    <= SUCCESS_SEL;  
                         x0              <= 224;
                         y0              <= lineStart_y_r[1]; 
                         textScale_r     <= 4; 
@@ -637,15 +766,39 @@ always @(posedge clk_i) begin
                         textEndIndex_r     <= 6;                       
                                             
                     end                 
+ 
+                    else if(px_i == startMsgX+16*3 && py_i == lineStart_y_r[7]) begin//ANY_KEY_START_TXTY + 16 * 3) begin 
+                        textStart_r     <= 1;    
+                        textStartIndex_r<= 0;
+                        msg_select_r    <= ESCAPE_SEL;  
+                        x0              <= startMsgX+16*3;
+                        y0              <= lineStart_y_r[7]; 
+                        textScale_r     <= 2; 
+                        textColor       <= WHITE;
+                        textEndIndex_r     <= 15;                       
+                                            
+                    end 
+                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[8]) begin 
+                        textStart_r     <= 1;   
+                        textStartIndex_r<= 0;   
+                        msg_select_r    <= MOON_SEL;
+                        x0              <= startMsgX+9*16 ;
+                        y0              <= lineStart_y_r[8]; 
+                        textScale_r     <= 2; 
+                        textColor       <= RED;
+                        textEndIndex_r  <= moonMsgLen;                        
+                                            
+                    end
+                    
                     else if(px_i == startMsgX-16 && py_i == lineStart_y_r[12]) begin//ANY_KEY_START_TXTY + 16 * 3) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
-                        msg_select_r    <= 4;  
+                        msg_select_r    <= ANY_KEY_REPLAY_SEL;  
                         x0              <= startMsgX-16;
                         y0              <= lineStart_y_r[12]; 
                         textScale_r     <= 2; 
                         textColor       <= BLACK;
-                        textEndIndex_r     <= 22;                       
+                        textEndIndex_r  <= 22;                       
                                             
                     end                 
                 end 
@@ -653,7 +806,7 @@ always @(posedge clk_i) begin
                     if(px_i == 192 && py_i == lineStart_y_r[17]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
-                        msg_select_r    <= 3;
+                        msg_select_r    <= GAME_OVER_SEL;
                         x0              <= 192;
                         y0              <= lineStart_y_r[17]; 
                         textScale_r     <= 4; 
@@ -672,22 +825,22 @@ always @(posedge clk_i) begin
                     //    textEndIndex_r     <= 22;                       
                     //                        
                     //end  
-                    else if(px_i == startMsgX-48 && py_i == startMsgY) begin 
+                    else if(px_i == startMsgX-16 && py_i == startMsgY) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
                         msg_select_r    <= FWD_LEVEL_RETRY_SEL;  
-                        x0              <= startMsgX-48;
+                        x0              <= startMsgX-16;
                         y0              <= startMsgY; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
                         textEndIndex_r     <= 23;                       
                                             
                     end  
-                    else if(px_i == startMsgX-48 && py_i == startMsgY + 16) begin 
+                    else if(px_i == startMsgX-32 && py_i == startMsgY + 16) begin 
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
                         msg_select_r    <= GAME_RESTART_SEL;  
-                        x0              <= startMsgX-48;
+                        x0              <= startMsgX-32;
                         y0              <= startMsgY+16; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
@@ -765,8 +918,10 @@ assign charSelect_w = (msg_select_r == ANY_KEY_START_SEL)   ? ANY_KEY_START_TXT 
                       (msg_select_r == LEVEL_123_SEL)       ? LEVEL_123_TXT         [ charCount ] : 
                       (msg_select_r == LEVEL_NUM_SEL)       ? LEVEL_NUM_TXT         [ charCount ] :
                       (msg_select_r == FWD_LEVEL_RETRY_SEL) ? FWD_LEVEL_RETRY_TXT   [ charCount ] : 
-                      (msg_select_r == GAME_RESTART_SEL)    ? GAME_RESTART_TXT      [ charCount ] :                      
-                      `SP;
+                      (msg_select_r == GAME_RESTART_SEL)    ? GAME_RESTART_TXT      [ charCount ] :      
+                      (msg_select_r == DIFFICULTY_SEL)      ? DIFFICULTY_TXT        [ charCount ] :  
+                      (msg_select_r == FIRE_START_SEL)      ? FIRE_START_TXT        [ charCount ] : 
+                      (msg_select_r == ESCAPE_SEL)        ? ESCAPE_TXT          [ charCount ] :`SP;
 
 assign textScale_w  = textScale_r >> 1;                     // if scale == 2, shift = 1
 

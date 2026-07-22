@@ -39,10 +39,12 @@ localparam INIT_HEALTH = 2'b11;
 // REGISTERS
 //----------
 // state/map registers/wires 
-wire game_reset_w, game_level_transition_w;
+wire game_reset_w, game_level_transition_w, difficulty_sel_w;
 reg player_reset_next_r, 
     game_level_transition_r,
-    game_level_transition_next_r;
+    game_level_transition_next_r,
+    difficulty_sel_r, difficulty_sel_next_r;
+    
 reg [2:0] map_select_r = 0, map_select_next_r;
 wire[2:0] map_select_w;
 reg [MG_STATEBITS-1:0] mgStateCurr_r = MG_INIT,
@@ -79,7 +81,7 @@ GraphicsController GCTLR (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i (
                           .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
                           .screenRefresh_i(screenRefresh_i),
                           .disp_active_i(disp_active_i), 
-                          .map_select_i(map_select_w),
+                          .map_select_i(map_select_w), .difficulty_sel_i(difficulty_sel_w),
                           .moonROM_busy_o(moonROM_busy_w),
                           .damage_o(damage_w),
                           .endOfMap_o(endOfMap_w),
@@ -108,6 +110,7 @@ always@(posedge clk100MHz_i) begin
         jump_p                  <= 1'bx;
         mid_p                   <= 1'bx;
         map_select_r            <= 0;
+        difficulty_sel_r        <= DIFF_EASY; 
         game_level_transition_r <= FALSE;
         moonROM_busy_r          <= 0;
         moonROM_busy_prev_r     <= 1'bx;
@@ -119,6 +122,7 @@ always@(posedge clk100MHz_i) begin
         jump_p                  <= jump_i;
         mid_p                   <= mid_i;
         map_select_r            <= map_select_next_r;
+        difficulty_sel_r        <= difficulty_sel_next_r;
         mgStateCurr_r           <= mgStateNext_r;
         game_level_transition_r <= game_level_transition_next_r;
         moonROM_busy_r          <= moonROM_busy_w;
@@ -131,15 +135,17 @@ end
 always @(*) begin
     
     // maintain current gameplay registers by default
-        mgStateNext_r               = mgStateCurr_r; // WAS PREVIOUSLY COMMENTED OUT
-        player_reset_next_r          = FALSE;
-        game_level_transition_next_r = FALSE; 
-        map_select_next_r            = map_select_r;
+        mgStateNext_r                   = mgStateCurr_r; // WAS PREVIOUSLY COMMENTED OUT
+        player_reset_next_r             = FALSE;
+        game_level_transition_next_r    = FALSE; 
+        map_select_next_r               = map_select_r;
+        difficulty_sel_next_r           = difficulty_sel_r;
         // game logic
         case(mgStateCurr_r) 
             MG_INIT: begin
                 mgStateNext_r           = MG_SPLASH_SCRN;
                 map_select_next_r       = 0;
+                difficulty_sel_next_r   = DIFF_EASY;
             end        
             MG_SPLASH_SCRN: begin
                 // PRESS ANY BUTTON TO GO TO NEXT STATE 
@@ -155,6 +161,10 @@ always @(*) begin
                 // PRESS FIRE BUTTON TO PLAY GAME
                 if (mid_e_w) begin //((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
                     mgStateNext_r       = MG_LEVEL_TEXT;
+                end
+                else if (jump_e_w) begin
+                    difficulty_sel_next_r = ~difficulty_sel_r;
+                    mgStateNext_r       = MG_MSG_SCRN;    
                 end
                 else begin               
                     mgStateNext_r       = MG_MSG_SCRN;
@@ -307,6 +317,7 @@ end
 assign game_reset_w = player_reset_next_r || rst_i;
 assign game_level_transition_w = game_level_transition_r || game_reset_w;
 assign map_select_w = map_select_r;
+assign difficulty_sel_w = difficulty_sel_r;
 assign mgState_w = mgStateCurr_r;
 
 

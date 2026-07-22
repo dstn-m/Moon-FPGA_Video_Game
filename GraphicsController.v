@@ -27,6 +27,7 @@ module GraphicsController #(
     input disp_active_i, screenRefresh_i,
     input [MG_STATEBITS-1:0] gameState_i,
     input [2:0] map_select_i,
+    input difficulty_sel_i,
     output [PLAYER_MAX_DAMAGE-1:0]damage_o,
     output endOfMap_o,
     output ready_next_o,
@@ -509,6 +510,7 @@ MoonbotController MMGBOT
                 .abs_x0_curr_i(abs_x0_curr_w),        
                 .moonROM_busy_o(moonROM_busy_w),
                 .moonROM_ready_i(moonROM_ready_w),
+                .difficulty_sel_i(difficulty_sel_i),
                 .moonROM_addr_o(moonROM_addr_w),    
                 //.botaddr0(test_w2),
                 .bot_damaged_i(bot_damaged_w),
@@ -520,7 +522,7 @@ MoonbotController MMGBOT
 
 // text controller   
 MoonGameTextController 
-    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .map_select_i(map_select_i), 
+    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .map_select_i(map_select_i), .difficulty_sel_i(difficulty_sel_i),
           .textActive_o(text_active_w), .color_o(text_color_w));
     
 MoonGameLogo_rom MGLR (.clk_i(clk100MHz_i), .addr(logoAddr_w), .color_o(logo_color_w));
