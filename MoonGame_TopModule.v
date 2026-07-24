@@ -45,6 +45,7 @@ wire disp_active_w, screenRefresh_w;
 wire[11:0] color_w, gnd_color, char_color;
 wire[1:0] offset_cnt;  
 wire [8:0] ht_upper, ht_lower;
+wire bot_fire_w;
 wire clk_buf_w;  
 ///////////////////////////////////
 //- CLOCK BUFFER -//  
@@ -88,6 +89,7 @@ MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(r
                         .px_i(px_w), .py_i(py_w),
                         .screenRefresh_i(screenRefresh_w),
                         .fwd_i(fwd_cmb_w), .rvs_i(rvs_cmb_w), .jump_i(jump_cmb_w), .mid_i(fire_cmb_w),
+                        .bot_fire_o(bot_fire_w),
                         .disp_active_i(disp_active_w), .color_o(color_w));
 ///////////////////////////////////
 //- PLAYER CONTROLS -//
@@ -123,9 +125,11 @@ character_controller CC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .disp_active(disp_ac
 			 
 //- AUDIO ENGINE -//
 // Utilizes a PWM-based DAC to play stored audio files
-//AudioPWM_Top AGEN(
-//     .clk100MHz_i(clk_buf_w), .rst_i(rst_i), .trigger_i(fire_cmb_w), .jump_i(jump_cmb_w),
-//     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
+AudioPWM_Top AGEN(
+     .clk100MHz_i(clk_buf_w), .rst_i(rst_i), .trigger_i(fire_cmb_w), .jump_i(jump_cmb_w),
+     .screenRefresh_i(screenRefresh_w),
+     .bot_fire_i(bot_fire_w),
+     .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
 
 /*
 assign color = (char_active)	 ? char_color :

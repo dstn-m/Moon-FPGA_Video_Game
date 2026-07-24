@@ -246,7 +246,7 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
                     bot_laser_y0_r[gii]                         <= bot_latch_y_r;       // start y
                     bot_laser_x0_r[gii]                         <= bot_latch_x_r;       // start x 
                     bot_laser_y1_r[gii]                         <= player_y_i + 30;     // aim for approx center of player     
-                    bot_laser_x1_r[gii]                         <= player_x_i + 30;
+                    bot_laser_x1_r[gii]                         <= player_x_i;// + 30;
                     bot_laser_y_curr_r[gii]                     <= bot_latch_y_r;       // current y 
                     bot_laser_x_curr_r[gii]                     <= bot_latch_x_r;       // current x 
                     bot_active_lasers_r[gii]                    <= TRUE;                // activate laser 

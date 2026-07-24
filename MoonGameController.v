@@ -28,6 +28,7 @@ module MoonGameController #(
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
     input screenRefresh_i, disp_active_i,
+    output bot_fire_o,
     output [11:0] color_o
     );
    
@@ -64,6 +65,8 @@ reg moonROM_busy_r, moonROM_busy_prev_r;
 wire moonROM_busy_w, moonROM_busy_done_w;
 wire ready_next_w;
 
+wire bot_fire_w;
+
 reg fwd_p, rvs_p, jump_p, mid_p;
 wire fwd_e_w, rvs_e_w, jump_e_w, mid_e_w;
 assign fwd_e_w  =  fwd_i & ~fwd_p;
@@ -84,6 +87,7 @@ GraphicsController GCTLR (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i (
                           .map_select_i(map_select_w), .difficulty_sel_i(difficulty_sel_w),
                           .moonROM_busy_o(moonROM_busy_w),
                           .damage_o(damage_w),
+                          .bot_fire_o(bot_fire_w),
                           .endOfMap_o(endOfMap_w),
                           .ready_next_o(ready_next_w),
                           .gameState_i(mgState_w), .color_o(color_o));
@@ -314,6 +318,7 @@ always @(*) begin
             end        
         endcase   
 end
+assign bot_fire_o = bot_fire_w;
 assign game_reset_w = player_reset_next_r || rst_i;
 assign game_level_transition_w = game_level_transition_r || game_reset_w;
 assign map_select_w = map_select_r;

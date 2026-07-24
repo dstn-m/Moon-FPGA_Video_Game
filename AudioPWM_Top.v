@@ -22,6 +22,7 @@
 
 module AudioPWM_Top(
     input clk100MHz_i, rst_i, trigger_i, jump_i,
+    input screenRefresh_i, bot_fire_i,
     output audioPWM_o, audioPWM_n_o
     );
 
@@ -47,17 +48,25 @@ localparam VPWR_COUNTMAX    = 100000000/VPWR_PWM_F/2;
 wire pwmClock_w, sampleClock_w;
 
 // submodule outputs
-wire [AUDIO_BITS-1:0] soundtrack_w, gunfire_w, jump_w;   
+wire [AUDIO_BITS-1:0] soundtrack_w, gunfire_w, jump_w, gf_w, j_w;   
 wire gunfire_active_w, jump_active_w;
 
 reg [AUDIO_BITS-1:0] pwmOn_r = 0;   // duty cycle register
 wire[AUDIO_BITS:0] pwmOn_w;       // duty cycle wire
+wire[AUDIO_BITS+1:0] pwmSum_w;
 
 reg [AUDIO_BITS-1:0] pwmCount = 0;   // duty cycle register
 reg audioPWM_r = 0;
 
 // enables
 reg soundtrackEnable_r = 1; 
+// bot audio
+reg[AUDIO_BITS-1:0] rand_audio_r = 1;
+wire [AUDIO_BITS-1:0]rand_audio_w;
+reg[5:0] rand_audio_frames = 0; 
+reg bot_fire_r = 0, bot_fire_prev_r = 0, 
+    bot_fire_latch_r = 0;
+wire bot_fire_w;
 
 
 //- Audio Clocks -//
@@ -82,10 +91,12 @@ triggeredAudioGenerator2 #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(JUMP_ADDR_BITS), 
 always @(posedge sampleClock_w)
 begin
     if (rst_i) begin
-        pwmOn_r = 0;
+        pwmOn_r     <= 0;
+        rand_audio_r<= 1;
     end
     else begin
-        pwmOn_r = pwmOn_w[AUDIO_BITS-1:0];    
+        pwmOn_r     <= pwmOn_w[AUDIO_BITS-1:0];    
+        rand_audio_r<= {rand_audio_r[AUDIO_BITS-2:0], rand_audio_r[AUDIO_BITS-1] ^ rand_audio_r[3]};
     end    
 end
 
@@ -93,33 +104,70 @@ end
 always @(posedge pwmClock_w)
 begin
     if (rst_i) begin
-        pwmCount = 0;
-        audioPWM_r = 0;
+        pwmCount    <= 0;
+        audioPWM_r  <= 0;
+
     end
     else begin
     // pwm output
         if (pwmCount < pwmOn_r) begin
-            audioPWM_r = 1;
+            audioPWM_r <= 1;
         end
         else begin
-            audioPWM_r = 0;
+            audioPWM_r <= 0;
         end    
     // pwm counter
         if (pwmCount == AUDIOBITMAX-1) begin
-           pwmCount = 0;
+           pwmCount <= 0;
         end
         else begin
-           pwmCount = pwmCount + 1;
+           pwmCount <= pwmCount + 1;
         end
+     
     end    
 end
 
+always @(posedge clk100MHz_i) begin 
+    if (rst_i) begin
+        bot_fire_latch_r <= 0;
+        bot_fire_r <= 0;
+        bot_fire_prev_r <= 0;  
+        rand_audio_frames <= 0;        
+    end 
+    else begin 
+        bot_fire_r      <= bot_fire_i;
+        bot_fire_prev_r <= bot_fire_r;
+        // latch 
+        if (bot_fire_r & ~ bot_fire_prev_r) begin 
+            bot_fire_latch_r <= 1;
+        end 
+        if (screenRefresh_i) begin 
+            if (bot_fire_latch_r) begin 
+                if (rand_audio_frames == 16) begin 
+                    rand_audio_frames <= 0;
+                    bot_fire_latch_r  <= 0;
+                end 
+                else begin 
+                    rand_audio_frames <= rand_audio_frames + 1;
+                    bot_fire_latch_r  <= 1;
+                end 
+            end 
+        end        
+    end 
+end 
 
+assign bot_fire_w = bot_fire_r & ~ bot_fire_prev_r;
 
-assign pwmOn_w = gunfire_active_w ? gunfire_w + soundtrack_w>>1:
-                 jump_active_w    ? jump_w + soundtrack_w>>1:
-                                    soundtrack_w;
-assign audioPWM_o = audioPWM_r;   
+assign rand_audio_w = (bot_fire_latch_r) ? rand_audio_r : 0;
+assign gf_w = gunfire_active_w ? gunfire_w : 0; 
+assign j_w = jump_active_w ? jump_w : 0;
+assign pwmSum_w = (soundtrack_w + gf_w + j_w + rand_audio_w);
+assign pwmOn_w = pwmSum_w;//pwmSum_w[AUDIO_BITS:0];
+                 //gunfire_active_w ? gunfire_w   + soundtrack_w>>1:
+                 //jump_active_w    ? jump_w      + soundtrack_w>>1:
+                 //bot_fire_latch_r ? rand_audio_r+ soundtrack_w>>1:
+                 //                   soundtrack_w;
+assign audioPWM_o   = audioPWM_r;   
 assign audioPWM_n_o = ~audioPWM_o;
 
 endmodule
