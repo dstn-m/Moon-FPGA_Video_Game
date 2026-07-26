@@ -28,6 +28,7 @@ module GraphicsController #(
     input [MG_STATEBITS-1:0] gameState_i,
     input [2:0] map_select_i,
     input difficulty_sel_i,
+    output bot_fire_o,
     output [PLAYER_MAX_DAMAGE-1:0]damage_o,
     output endOfMap_o,
     output ready_next_o,
@@ -457,7 +458,6 @@ MoonGameMapEngine MGME
 MoonGamePlayerEngine MGPE
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .fwd_i(fwd_i), .rvs_i(rvs_i), .jump(jump_i), .fire_i(mid_i),
                 .surfaceActive_i(surfaceActive_w),
-                //.mapDataRAM_i(mapDataRAM_w),
                 .frameRefresh_i(frameLoaded_w), 
                 .botLaser_active_i(botLaser_active_w),
                 .gameState_i(gameState_i),
@@ -477,25 +477,9 @@ MoonGameCollisionDetection MGCD
                 .currColDisplay_i(currColDisplay_w),
                 .mapDataRAM_i(mapDataRAM_w),
                 .grounded_i(grounded_w),
-                .player_col_r(col_wire), //.next_obj(obj_wire),
+                .player_col_r(col_wire),
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
-                //.surface_object_o(), .barrier_object_o());	
-MoonGameProjectileManager MGPM
-               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
-                .fwd_i(fwd_i), .rvs_i(rvs_i),
-                .laserImpact_i(bot_damaged_w),
-                .frameRefresh_i(frameLoaded_w), 
-                .player_dir_i(player_dir_w),
-                .player_x_i(player_x_w), .player_y_i(player_y_w),
-                .bot_x_i(bot_x_w), .bot_y_i(bot_y_w),
-                .bot_fire_i(bot_fire_w),
-                .bot_dir_i(bot_dir_w),
-                .pix_x(px_i), .pix_y(py_i),
-                //.test_o(obj_wire),
-                .playerLaser_active_o(playerLaser_active_w), //.test_o(test_w2),
-                .botLaser_active_o(botLaser_active_w),
-                .color_o(laser_color_w));
-                
+
 MoonbotController MMGBOT
                (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
                 .fwd_i(fwd_i), .rvs_i(rvs_i),
@@ -512,23 +496,37 @@ MoonbotController MMGBOT
                 .moonROM_ready_i(moonROM_ready_w),
                 .difficulty_sel_i(difficulty_sel_i),
                 .moonROM_addr_o(moonROM_addr_w),    
-                //.botaddr0(test_w2),
                 .bot_damaged_i(bot_damaged_w),
                 .bot_fire_o(bot_fire_w),
                 .bot_dir_o(bot_dir_w),
                 .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
                 .color_o(moonbot_color_w)); 
-// char controller
 
+MoonGameProjectileManager MGPM
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
+                .fwd_i(fwd_i), .rvs_i(rvs_i),
+                .laserImpact_i(bot_damaged_w),
+                .frameRefresh_i(frameLoaded_w), 
+                .player_dir_i(player_dir_w),
+                .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .bot_x_i(bot_x_w), .bot_y_i(bot_y_w),
+                .bot_fire_i(bot_fire_w),
+                .bot_dir_i(bot_dir_w),
+                .pix_x(px_i), .pix_y(py_i),
+                //.test_o(obj_wire),
+                .playerLaser_active_o(playerLaser_active_w), //.test_o(test_w2),
+                .botLaser_active_o(botLaser_active_w),
+                .color_o(laser_color_w));
 // text controller   
 MoonGameTextController 
-    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),.gameState_i(gameState_i), .map_select_i(map_select_i), .difficulty_sel_i(difficulty_sel_i),
+    MGTC (.clk_i(clk100MHz_i), .rst_i(rst_i), .px_i(px_i), .py_i(py_i),
+          .gameState_i(gameState_i), .map_select_i(map_select_i), .difficulty_sel_i(difficulty_sel_i),
           .textActive_o(text_active_w), .color_o(text_color_w));
     
 MoonGameLogo_rom MGLR (.clk_i(clk100MHz_i), .addr(logoAddr_w), .color_o(logo_color_w));
-bg_moon_rom BGMR (.clk_i(clk100MHz_i), .addr(moon_addr_w), .color_o(moon_color_w));   
-lifeMoon_rom LMR (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_color_w));    
-escapePod_rom EPR (.clk_i(clk100MHz_i), .addr(pod_addr_w), .color_o(pod_color_w));    
+bg_moon_rom BGMR      (.clk_i(clk100MHz_i), .addr(moon_addr_w),.color_o(moon_color_w));   
+lifeMoon_rom LMR      (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_color_w));    
+escapePod_rom EPR     (.clk_i(clk100MHz_i), .addr(pod_addr_w), .color_o(pod_color_w));    
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // ASSIGN COLOR BASED ON ACTIVE GAME OBJECT
@@ -736,6 +734,8 @@ always @(posedge clk100MHz_i) begin
             animate_transition_counter_r <= 0;
     end 
 end  
+
+assign bot_fire_o = bot_fire_w;
 
 assign moon_border_w = ( (star_x_w > ((moonTextX/2)-2)) && (star_x_w < (moonTextX/2 + 8*3+3)) &&
                         ((star_y_w == ((moonTextY/2)-1)) || (star_y_w == ((moonTextY/2)+ 8)))) ? 1 :
