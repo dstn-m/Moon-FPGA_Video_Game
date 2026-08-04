@@ -44,8 +44,8 @@ module vga_controller(
     localparam V_SYNC = 2;     // vertical sync
     localparam V_FRAME = 525;   // vertial frame pixel heigh
  
-reg[10:0] col_cnt_r = 0, 
-          row_cnt_r = 0;
+reg[10:0] col_cnt_r = H_DISP + H_FPORCH - 1,//0, 
+          row_cnt_r = V_DISP + V_FPORCH - 1;//0;
 reg hsync = 0, 
     vsync = 0; 
 reg sync_p = 0;

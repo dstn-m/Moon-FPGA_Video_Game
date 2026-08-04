@@ -221,11 +221,11 @@ assign currentObject_w = activeLevel_w == 3 ? {mapDataRAM_r[currColDisplay_w][31
 
 // MAP ROMS
 map_rom         #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
-      MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_3_w));
+      MOON_MAP (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_1_w));
 map_level_2_rom #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
       MOON_MAP_1 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_2_w));
 map_level_3_rom #(.ADDR_SIZE(MAP_MEM_SIZE), .MEM_SIZE(MAPMEM_BITS))
-      MOON_MAP_2 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_1_w));      
+      MOON_MAP_2 (.clk_i(clk_i), .mem_addr_i(mapCurrMemAddr_w), .map_mem_data_o(map_ROM_3_w));      
 assign map_ROM_data_w = (map_select_i == 0) ? map_ROM_1_w :
                         (map_select_i == 1) ? map_ROM_2_w : map_ROM_3_w;
                         
@@ -486,8 +486,8 @@ always @ (posedge clk_i) begin
     end 
     else begin
         screenRefreshPrev_r <= screenRefresh_i;
-        tile_addr_buf_r     <= tile_addr_r;
-        tile_addr_set_r     <= tile_addr_buf_r;
+       // tile_addr_buf_r     <= tile_addr_r;
+        tile_addr_set_r        <= tile_addr_r;//<= tile_addr_buf_r;
         case (frame_st_r) 
             INIT_WAIT_ST : begin 
             // initial buffer state 

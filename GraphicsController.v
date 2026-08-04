@@ -143,7 +143,7 @@ assign logoAddr_w       = {logoRow_w, logoCol_w};
 //////////////////////////////////////////////////////////////////////////////////
 localparam LIFE_ORB_W            = 16;
 localparam LIFE_ORB_H            = 16;
-localparam LIFE_ORB_Y            = 8;
+localparam LIFE_ORB_Y            = 32;
 localparam ORB_X_SEPARATION      = 24;
 localparam LIFE_ORB_1_X          = 500;
 localparam LIFE_ORB_2_X          = LIFE_ORB_1_X + ORB_X_SEPARATION;
@@ -412,9 +412,7 @@ always @(posedge clk100MHz_i) begin
                         // drive one based on star_counter to toggle more frequently 
                          (star_x_w == star_x_r[star_counter[7:4]])      && (star_y_w == star_y_r[star_counter[7:4]])        ? 1 : 
                          (star_x_w == star_x_r[star_counter[6:3]])      && (star_y_w == star_y_r[star_counter[6:3]])        ? 1 :0;                      
-    end
-
-        
+    end        
 end 
 
 //////////////////////////////////////////////////////////////////////////////////

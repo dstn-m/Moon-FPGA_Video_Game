@@ -44,6 +44,7 @@ localparam JUMP_MAX_ADDR     = 4179;
 localparam VPWR_PWM_F       = 500;
 localparam VPWR_COUNTMAX    = 100000000/VPWR_PWM_F/2;
 
+localparam BOT_FREQ_BITS   = 18;
 // clocks
 wire pwmClock_w, sampleClock_w;
 
@@ -66,6 +67,8 @@ wire [AUDIO_BITS-1:0]rand_audio_w;
 reg[5:0] rand_audio_frames = 0; 
 reg bot_fire_r = 0, bot_fire_prev_r = 0, 
     bot_fire_latch_r = 0;
+reg [BOT_FREQ_BITS : 1] bot_audio_timer_r = 1;   
+wire bot_audio_feedback_w;
 wire bot_fire_w;
 
 
@@ -91,12 +94,10 @@ triggeredAudioGenerator2 #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(JUMP_ADDR_BITS), 
 always @(posedge sampleClock_w)
 begin
     if (rst_i) begin
-        pwmOn_r     <= 0;
-        rand_audio_r<= 1;
+        pwmOn_r     <= 0;     
     end
     else begin
         pwmOn_r     <= pwmOn_w[AUDIO_BITS-1:0];    
-        rand_audio_r<= {rand_audio_r[AUDIO_BITS-2:0], rand_audio_r[AUDIO_BITS-1] ^ rand_audio_r[3]};
     end    
 end
 
@@ -129,30 +130,43 @@ end
 
 always @(posedge clk100MHz_i) begin 
     if (rst_i) begin
-        bot_fire_latch_r <= 0;
-        bot_fire_r <= 0;
-        bot_fire_prev_r <= 0;  
-        rand_audio_frames <= 0;        
+        bot_fire_latch_r    <= 0;
+        bot_fire_r          <= 0;
+        bot_fire_prev_r     <= 0;  
+        rand_audio_frames   <= 0;     
+        rand_audio_r        <= 8'hFF;   
+        bot_audio_timer_r   <= 1;
     end 
     else begin 
         bot_fire_r      <= bot_fire_i;
         bot_fire_prev_r <= bot_fire_r;
+        bot_audio_timer_r<= {bot_audio_timer_r[BOT_FREQ_BITS-1:1], bot_audio_feedback_w};
         // latch 
         if (bot_fire_r & ~ bot_fire_prev_r) begin 
             bot_fire_latch_r <= 1;
         end 
-        if (screenRefresh_i) begin 
-            if (bot_fire_latch_r) begin 
-                if (rand_audio_frames == 16) begin 
+        if (screenRefresh_i) begin           
+            if (bot_fire_latch_r) begin          
+                // audio duration timer, based on # frames
+                if (&rand_audio_frames) begin 
                     rand_audio_frames <= 0;
-                    bot_fire_latch_r  <= 0;
+                    bot_fire_latch_r  <= 0; // clear the latch
                 end 
                 else begin 
                     rand_audio_frames <= rand_audio_frames + 1;
-                    bot_fire_latch_r  <= 1;
+                    bot_fire_latch_r  <= 1; // maintain the latch
                 end 
             end 
-        end        
+        end 
+        if(bot_fire_latch_r) begin 
+        // generate audio
+            if(bot_audio_timer_r == 0) 
+                rand_audio_r<= {rand_audio_r[AUDIO_BITS-2:0], rand_audio_r[AUDIO_BITS-1] ^ rand_audio_r[3]};
+            else 
+                rand_audio_r <= rand_audio_r;  
+        end
+        else 
+            rand_audio_r <= 8'hFF;
     end 
 end 
 
@@ -161,12 +175,14 @@ assign bot_fire_w = bot_fire_r & ~ bot_fire_prev_r;
 assign rand_audio_w = (bot_fire_latch_r) ? rand_audio_r : 0;
 assign gf_w = gunfire_active_w ? gunfire_w : 0; 
 assign j_w = jump_active_w ? jump_w : 0;
-assign pwmSum_w = (soundtrack_w + gf_w + j_w + rand_audio_w);
+assign pwmSum_w = (soundtrack_w + gf_w + j_w + rand_audio_w)>>2;
 assign pwmOn_w = pwmSum_w;//pwmSum_w[AUDIO_BITS:0];
                  //gunfire_active_w ? gunfire_w   + soundtrack_w>>1:
                  //jump_active_w    ? jump_w      + soundtrack_w>>1:
                  //bot_fire_latch_r ? rand_audio_r+ soundtrack_w>>1:
                  //                   soundtrack_w;
+assign bot_audio_feedback_w = bot_audio_timer_r[BOT_FREQ_BITS] ~^ bot_audio_timer_r[11];
+
 assign audioPWM_o   = audioPWM_r;   
 assign audioPWM_n_o = ~audioPWM_o;
 
