@@ -32,7 +32,6 @@ module MoonGamePlayerEngine #(
     input [10:0] pix_x, pix_y, 
     input [MG_STATEBITS-1:0] gameState_i,    
     output [PLAYER_MAX_DAMAGE-1:0] damage_display_o,
-    //input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,
     output fire_o, player_dir_o,
     output [9:0]player_x_o, player_y_o,
 	output character_active_o, char_body, grounded_o,
@@ -57,8 +56,6 @@ localparam state_LEVEL 	 = 2'b00;
 localparam state_JUMPING = 2'b01;
 localparam state_FALLING = 2'b10;
 
-//localparam DIR_FWD  = 1,
-//           DIR_RVS  = 0;
 //////////////////////////////////////////////////////////////////////////////////
 reg jump_prev;
 wire jump_pulse;
@@ -181,9 +178,7 @@ always @ (posedge clk_i) begin
             damage_color_r <= 12'b1010_1010_1010;
         end 
     end 
-
 end 
-
 
 ///////////////////////////////////
 // ROMS 
@@ -221,8 +216,8 @@ always @ (posedge clk_i) begin
                     player_dir <= player_dir;
                     
                 case(charstate_Curr) 
+                    ///////////////////////////////////
                     state_LEVEL : begin      
-                        //chary <= CHAR_Y_START;	
                         if (grounded_r == FALSE) begin
                             charstate_Next <= state_FALLING;
                         end
@@ -233,26 +228,28 @@ always @ (posedge clk_i) begin
                         else
                             charstate_Next <= state_LEVEL;				
                     end
+                    ///////////////////////////////////
                     state_JUMPING : begin     
-                            dy_counter	<= dy_counter + 1;
-                            charstate_Next <= state_JUMPING;					
-                            if (dy_counter < 8) begin
-                                chary <= chary - 6;//4;
-                            end
-                            else if (dy_counter < 18) begin
-                                chary <= chary - 4;//3;
-                            end	
-                            else if (dy_counter < 26) begin
-                                chary <= chary - 2;
-                            end	
-                            else if (dy_counter < 31) begin
-                                chary <= chary - 1;
-                            end		
-                            else begin
-                                charstate_Next <= state_FALLING;
-                                dy_counter <= 0;
-                            end	
+                        dy_counter	<= dy_counter + 1;
+                        charstate_Next <= state_JUMPING;					
+                        if (dy_counter < 8) begin
+                            chary <= chary - 6;//4;
+                        end
+                        else if (dy_counter < 18) begin
+                            chary <= chary - 4;//3;
+                        end	
+                        else if (dy_counter < 26) begin
+                            chary <= chary - 2;
+                        end	
+                        else if (dy_counter < 31) begin
+                            chary <= chary - 1;
+                        end		
+                        else begin
+                            charstate_Next <= state_FALLING;
+                            dy_counter <= 0;
+                        end	
                     end
+                    ///////////////////////////////////
                     state_FALLING: begin 
                         if(grounded_r == 1) begin
                             charstate_Next <= state_LEVEL;
@@ -273,7 +270,7 @@ always @ (posedge clk_i) begin
                             end    
                         end
                     end 
-        
+                    ///////////////////////////////////
                     default : begin           
                         charstate_Next <= state_LEVEL;
                     end            
@@ -306,9 +303,8 @@ always @ (posedge clk_i) begin
             GROUNDING_IDLE : begin 
                 grounding_state_r <= ((pix_y == foot_y) && (pix_x == foot_x_start_w - 1)) ? GROUNDING_CHECK : GROUNDING_IDLE;  
             end
-            
+            ///////////////////////////////////            
             GROUNDING_CHECK : begin 
-                ///////////////////////////////////
                 if (foot_y <= LEVEL3) begin
                     tmp_ground <=   (surfaceActive_i[3] == 1) ? LEVEL3 :
                                     (surfaceActive_i[2] == 1) ? LEVEL2 :
@@ -334,7 +330,7 @@ always @ (posedge clk_i) begin
                 else begin 
                     tmp_ground <=   MAX_Y_CNT + PLAYER_H;                 
                 end
-                ///////////////////////////////////
+                //----//
                 // get highest ground point underneath the player foot 
                 if (pix_x == foot_x_start_w) begin 
                     ground_r <= tmp_ground;
@@ -344,9 +340,10 @@ always @ (posedge clk_i) begin
                 end
                 else 
                     ground_r <= ground_r; 
-                /////////////////////////////////// 
+                //----//
                 grounding_state_r <= (pix_x == foot_x_stop_w) ? GROUNDING_SET : GROUNDING_CHECK;            
             end 
+            ///////////////////////////////////
             GROUNDING_SET : begin
                 tmp_ground          <=   ground_r; 
                 grounding_state_r   <= GROUNDING_IDLE;
@@ -358,8 +355,7 @@ always @ (posedge clk_i) begin
             end 
         endcase     
     end             
-end
-                
+end              
 //////////////////////////////////////////////////////////////////////
 // animate horizontal movements
 always @ (posedge clk_i) begin 
@@ -382,7 +378,6 @@ always @ (posedge clk_i) begin
 end
 //////////////////////////////////////////////////////////////////////
 // animate muzzle flash
-
 always @ (posedge clk_i) begin
     if(rst_i) begin 
         weapon_st_r       <= WEAPON_IDLE;
@@ -429,9 +424,7 @@ always @ (posedge clk_i) begin
         endcase 
     end 
 end     
-
 flash_rom FLASH_ROM_1 (.clk_i(clk_i), .addr(flash_addr_w), .color_o(flash_color));         
-
 //////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////
 assign fall_increment = (charstate_Curr == state_FALLING) && (dy_counter == 32)? 0 :
@@ -511,8 +504,9 @@ assign flash_active_w = (weapon_st_r == WEAPON_FIRING) &&
                          
 assign flash_addr_w = (player_dir == DIR_RVS) ? {flash_row_w, ~flash_col_w} :
                                                 {flash_row_w, flash_col_w};
-
-assign fire_o = (weapon_st_r == WEAPON_RECOIL) && (weapon_st_prev_r == WEAPON_FIRING) ? 1 : 0;  // set the fire_o enable signal when changing from firing to recoil animation - this activates the next projectile
+                                                
+// set the fire_o enable signal when changing from firing to recoil animation - this activates the next projectile
+assign fire_o = (weapon_st_r == WEAPON_RECOIL) && (weapon_st_prev_r == WEAPON_FIRING) ? 1 : 0;  
 ///////////////////////////////////
 assign character_active_o = char_disp || leg_disp || flash_active_w;
 

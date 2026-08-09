@@ -145,6 +145,7 @@ localparam ANY_KEY_START_SEL    = 0,
            ESCAPE_SEL           = 12;
 
 /////////////////////////////
+// LOAD TEXT ARRAYS 
 integer i;
 initial begin
     for (i = 0; i < 29 - 1; i = i + 1) begin
@@ -472,7 +473,9 @@ assign LEVEL_NUM_TXT[0] = (map_select_i == 0) ? `N1 :
                           (map_select_i == 1) ? `N2 : `N3;
 assign LEVEL_NUM_TXT[1] = `SP;                          
                     
-/////////////////////////////
+/////////////////////////////////////////////////////////////////
+// TEXT CONTROLLER - ASSIGN TEXT PER GAME STATE 
+/////////////////////////////////////////////////////////////////
 always @(posedge clk_i) begin
     if (rst_i) begin
         textStart_r     <= 0;
@@ -482,9 +485,7 @@ always @(posedge clk_i) begin
         textColor       <= BLACK; 
         textScale_r     <= 2;   
         textStartIndex_r<= 0;  
-        msg_select_r    <= ANY_KEY_START_SEL;        
-
-
+        msg_select_r    <= ANY_KEY_START_SEL;       
     end
     else begin
         textStart_r         <= 0;   // clear the text start flag 
@@ -493,6 +494,7 @@ always @(posedge clk_i) begin
                 // set up chars to display depending on y-line for each state  
                 // assign text properties, similar to a function call 
                 // include start index and # chars to display on the current line
+                /////////////////////////////////////////////////////////////////
                 MG_SPLASH_SCRN: begin
                     if(px_i == startMsgX && py_i == startMsgY) begin 
                         textStart_r     <= 1;    
@@ -507,6 +509,7 @@ always @(posedge clk_i) begin
                                
                             
                 end 
+                /////////////////////////////////////////////////////////////////
                 MG_MSG_SCRN: begin 
                     if(px_i == startMsgX && py_i == lineStart_y_r[12]) begin 
                         textStart_r     <= 1;   
@@ -619,6 +622,7 @@ always @(posedge clk_i) begin
                   
                     
                 end 
+                /////////////////////////////////////////////////////////////////
                 MG_LEVEL_TEXT : begin 
                     // LEVEL 
                     if(px_i == 192 && py_i == lineStart_y_r[17]) begin 
@@ -645,7 +649,7 @@ always @(posedge clk_i) begin
                                             
                     end                
                 end 
-                
+                /////////////////////////////////////////////////////////////////
                 MG_PLAY_LEVEL: begin    
                     // 'MOON'
                     if(px_i == moonTextX && py_i == moonTextY) begin 
@@ -660,7 +664,7 @@ always @(posedge clk_i) begin
                                             
                     end  
                 end
-               
+                /////////////////////////////////////////////////////////////////
                 MG_PLAY_LEVEL_2: begin
                         // 'MOON'                 
                     if(px_i == moonTextX && py_i == moonTextY) begin 
@@ -675,7 +679,7 @@ always @(posedge clk_i) begin
                                             
                     end   
                 end 
-
+                /////////////////////////////////////////////////////////////////
                 MG_PLAY_LEVEL_3: begin
                             // 'MOON'
                     if(px_i == moonTextX && py_i == moonTextY) begin 
@@ -690,6 +694,7 @@ always @(posedge clk_i) begin
                                             
                     end                                   
                 end
+                /////////////////////////////////////////////////////////////////
                 MG_LEVEL_TRANSITION: begin     
                     // SUCCESS 
                     if(px_i == 224 && py_i == lineStart_y_r[1]) begin 
@@ -716,6 +721,7 @@ always @(posedge clk_i) begin
                                             
                     end                 
                 end
+                /////////////////////////////////////////////////////////////////
                 MG_PLAYERWIN: begin
                     if(px_i == 224 && py_i == lineStart_y_r[1]) begin 
                         textStart_r     <= 1;    
@@ -729,23 +735,23 @@ always @(posedge clk_i) begin
                                             
                     end                 
  
-                    else if(px_i == startMsgX+16*3 && py_i == lineStart_y_r[7]) begin
+                    else if(px_i == startMsgX+16*3 && py_i == lineStart_y_r[5]) begin
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
                         msg_select_r    <= ESCAPE_SEL;  
                         x0              <= startMsgX+16*3;
-                        y0              <= lineStart_y_r[7]; 
+                        y0              <= lineStart_y_r[5]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
                         textEndIndex_r     <= 15;                       
                                             
                     end 
-                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[8]) begin 
+                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[6]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
                         msg_select_r    <= MOON_SEL;
                         x0              <= startMsgX+9*16 ;
-                        y0              <= lineStart_y_r[8]; 
+                        y0              <= lineStart_y_r[6]; 
                         textScale_r     <= 2; 
                         textColor       <= RED;
                         textEndIndex_r  <= moonMsgLen;                        
@@ -764,6 +770,7 @@ always @(posedge clk_i) begin
                                             
                     end                 
                 end 
+                /////////////////////////////////////////////////////////////////
                 MG_GAMEOVER : begin 
                     if(px_i == 192 && py_i == lineStart_y_r[17]) begin 
                         textStart_r     <= 1;   
@@ -799,6 +806,7 @@ always @(posedge clk_i) begin
                                             
                     end                     
                 end 
+                /////////////////////////////////////////////////////////////////
                 default: begin
                     x0                  <= startMsgX;
                     y0                  <= 35;
@@ -806,10 +814,15 @@ always @(posedge clk_i) begin
                     textColor           <= BLACK;          
                 end 
             endcase  
-    end
-    
+    end   
 end 
-
+/////////////////////////////////////////////////////////////////
+// TEXT GENERATOR -
+//   This implementation is restricted to only one array
+//   selection per 'line' on the screen. I.e. it cannot 
+//   generate <HELLO> and <WORLD> from two arrays on the same 
+//   line 
+/////////////////////////////////////////////////////////////////
 always @(posedge clk_i) begin
     if (rst_i) begin
         draw_states_r   <= TEXT_IDLE;        
@@ -857,7 +870,8 @@ always @(posedge clk_i) begin
         endcase 
     end 
 end      
-
+/////////////////////////////////////////////////////////////////
+// TEXT MUX
 assign charSelect_w = (msg_select_r == ANY_KEY_START_SEL)   ? ANY_KEY_START_TXT     [ charCount ] :
                       (msg_select_r == MOON_GAME_SEL)       ? MOON_GAME_TXT         [ charCount ] :  
                       (msg_select_r == MOON_SEL)            ? MOON_TXT              [ charCount ] :  
@@ -870,8 +884,9 @@ assign charSelect_w = (msg_select_r == ANY_KEY_START_SEL)   ? ANY_KEY_START_TXT 
                       (msg_select_r == GAME_RESTART_SEL)    ? GAME_RESTART_TXT      [ charCount ] :      
                       (msg_select_r == DIFFICULTY_SEL)      ? DIFFICULTY_TXT        [ charCount ] :  
                       (msg_select_r == FIRE_START_SEL)      ? FIRE_START_TXT        [ charCount ] : 
-                      (msg_select_r == ESCAPE_SEL)        ? ESCAPE_TXT          [ charCount ] :`SP;
+                      (msg_select_r == ESCAPE_SEL)          ? ESCAPE_TXT            [ charCount ] :`SP;
 
+///////////////////////////////////////////////////////////////// 
 assign textScale_w  = textScale_r >> 1;                     // if scale == 2, shift = 1
 
 assign charWidth_w  = C_W << textScale_w;                   // if scale == 2, shift 1 := (mult by 2)

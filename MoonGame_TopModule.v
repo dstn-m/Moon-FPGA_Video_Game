@@ -24,10 +24,11 @@ module MoonGame_TopModule #(
                             `include "MoonGameParams.v"
                             )
     (
-    input clk_i, rst_i, BTNR_i, BTNL_i, BTNU_i, BTNC_i,
+    input clk_i, rst_i, BTNR_i, BTNL_i, BTNU_i, BTNC_i, uart_rx_i,
     input fire_btn_n_i, scrn_right_n_i, jump_n_i, scrn_left_n_i,
     output hsync_o, vsync_o,
     output audioPWM_o, //audioPWM_n_o,
+    output reg [7:0] led_o,
     output [3:0] red_o, grn_o, blu_o 
     );
     
@@ -66,8 +67,6 @@ vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_w), .hsync_o(hsync_o), .vsync_
              .disp_active(disp_active_w), .px_o(px_w), .py_o(py_w)); 
 ///////////////////////////////////             
 //- GAME CLOCKS -//
-// input :  25MHz clock
-// outputs: 1kHz, slower clock TBD
   MoonGameClockWizard_1 MGC2
    (
     // Clock out ports
@@ -79,13 +78,13 @@ vga_controller VGA1(.clk_i(clk_25MHz), .rst_i(rst_w), .hsync_o(hsync_o), .vsync_
     // Clock in ports
     .clk_in1(clk_buf_w));       // input clk_in1
 
-MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_w), .en_1kHz_o(en_1kHz_w));// .clk_scroll_o(clk_char_o)); 
+MoonGameClocks GC1 (.clk_i(clk_buf_w), .rst_i(rst_w), .en_1kHz_o(en_1kHz_w));
 ///////////////////////////////////
 //- GAME ENGINE -//
 // controls game states, contains graphics controller, text controller
-// inputs: 25MHz & 1kHz clks, rst, x/y pixel, disp active signal, user buttons
-// outputs: game states, color from graphics controller
-MoonGameController MGC (.clkMain_i(clk_25MHz), .clk100MHz_i(clk_buf_w), .rst_i(rst_w), 
+// inputs: 100 MHz clk, rst, x/y pixel, disp active signal, user buttons
+// outputs: game states, color from graphics controller, bot fire signal
+MoonGameController MGC (.clk100MHz_i(clk_buf_w), .rst_i(rst_w), 
                         .px_i(px_w), .py_i(py_w),
                         .screenRefresh_i(screenRefresh_w),
                         .fwd_i(fwd_cmb_w), .rvs_i(rvs_cmb_w), .jump_i(jump_cmb_w), .mid_i(fire_cmb_w),
@@ -103,26 +102,45 @@ PlayerControls PC(.clk_i(CLK_5MHZ_O), .en_i(en_1kHz_w), .rst_i(rst_w),
                   .fwd_o(fwd_w), .rvs_o(rvs_w), .jump_o(jump_w), .mid_o(mid_w),
                   .fire_o(fire_btn_w), .fwd_btn_o(fwd_btn_w), 
                   .rvs_btn_o(rvs_btn_w), .jump_btn_o(jump_btn_w));
-                  
-assign fire_cmb_w = fire_btn_w  | mid_w; 
-assign jump_cmb_w = jump_w      | jump_btn_w;
-assign fwd_cmb_w  = fwd_w       | fwd_btn_w;
-assign rvs_cmb_w  = rvs_w       | rvs_btn_w;    
-                  
-/*                  
-map_engine #(.GND_LVL(351))
-            ME1 (.clk_i(clk_25MHz), .rst_i(rst_i), .clk_slo(clk_char_o), .disp_active(disp_active), .fwd(fwd), .rvs(rvs),
-                 .pix_x(px_w), .pix_y(py_w), .map_disp_active(map_disp_active), .scrn_refresh(scrn_refresh), .char_body(char_body),
-				 .ht_upper(ht_upper), .ht_lower(ht_lower), 
-                 .color_o(gnd_color));
+//- UART RECEIVER -//
+localparam F_BIT    = 1,
+           RVS_BIT  = 2,
+           JMP_BIT  = 3,
+           FWD_BIT  = 4;
+wire rx_rdy_w;
+reg uart_f_r        = 0, 
+    uart_j_r        = 0, 
+    uart_rvs_r      = 0, 
+    uart_fwd_r      = 0;     
 
-character_controller CC1 (.clk_i(clk_25MHz), .rst_i(rst_i), .disp_active(disp_active), .fwd(fwd), .rvs(rvs), .jump(jump),
-                          .scrn_refresh(scrn_refresh), .char_body(char_body), .ht_upper(ht_upper), .ht_lower(ht_lower), 
-                          .pix_x(px_w), .pix_y(py_w), .character_active(char_active), 
-                          .color_o(char_color));
+wire [7:0] rx_data_w;  
+uart_rx #(.SYS_CLK_RATE(100000000), .BAUD_RATE (115200)) URX 
+         (.clk_i(clk_buf_w), .rx_i(uart_rx_i), .rx_rdy_o(rx_rdy_w), .rx_data_o(rx_data_w));   
+// get uart controller input 
+always @(posedge clk_buf_w) begin 
+    if(rx_rdy_w) begin 
+        led_o       <= rx_data_w;
+        uart_f_r    <= rx_data_w[F_BIT]     ? TRUE : FALSE;
+        uart_j_r    <= rx_data_w[JMP_BIT]   ? TRUE : FALSE;
+        uart_rvs_r  <= rx_data_w[RVS_BIT]   ? TRUE : FALSE;
+        uart_fwd_r  <= rx_data_w[FWD_BIT]   ? TRUE : FALSE;        
+    end 
+    else begin 
+        uart_f_r    <= uart_f_r;
+        uart_j_r    <= uart_j_r;
+        uart_rvs_r  <= uart_rvs_r;
+        uart_fwd_r  <= uart_fwd_r;        
+    end 
+end                   
 
-*/
-			 
+// OR the various options for user inputs: includes
+// on-board buttons, external buttons wired to PMOD, or
+// input received by uart                                    
+assign fire_cmb_w = fire_btn_w  | mid_w         | uart_f_r; 
+assign jump_cmb_w = jump_w      | jump_btn_w    | uart_j_r;
+assign fwd_cmb_w  = fwd_w       | fwd_btn_w     | uart_fwd_r;   
+assign rvs_cmb_w  = rvs_w       | rvs_btn_w     | uart_rvs_r;    
+///////////////////////////////////        
 //- AUDIO ENGINE -//
 // Utilizes a PWM-based DAC to play stored audio files
 AudioPWM_Top AGEN(
@@ -131,12 +149,6 @@ AudioPWM_Top AGEN(
      .bot_fire_i(bot_fire_w),
      .audioPWM_o(audioPWM_o), .audioPWM_n_o(audioPWM_n_o));
 
-/*
-assign color = (char_active)	 ? char_color :
-			   (map_disp_active) ? gnd_color  : 
-               //(disp_active) ? 12'hf0f : 
-               12'h000;
-*/
 ///////////////////////////////////
 // synchronize the reset signal 
 localparam RST_STAGES = 2;
@@ -148,9 +160,9 @@ always @(posedge clk_buf_w) begin
     rst_r[2] <= rst_r[1];
 end 
 assign rst_w = rst_r[RST_STAGES];
-
+///////////////////////////////////
 assign screenRefresh_w = (px_w == MAX_X_CNT) && (py_w == MAX_Y_CNT + 1);
-
+///////////////////////////////////
 assign red_o = color_w[11:8];
 assign grn_o = color_w[7:4];
 assign blu_o = color_w[3:0];      

@@ -31,12 +31,7 @@ module MoonGameController #(
     output bot_fire_o,
     output [11:0] color_o
     );
-   
-
-           
-// GAME PARAMETERS           
-localparam INIT_HEALTH = 2'b11;
-
+            
 // REGISTERS
 //----------
 // state/map registers/wires 
@@ -79,7 +74,7 @@ assign moonROM_busy_done_w = ~moonROM_busy_r & moonROM_busy_prev_r;
 //------------
 
 // graphics engine
-GraphicsController GCTLR (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i (game_level_transition_w),//(game_reset_w), 
+GraphicsController GCTLR (.clk100MHz_i(clk100MHz_i), .rst_i (game_level_transition_w),//(game_reset_w), 
                           .px_i(px_r), .py_i(py_r),
                           .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
                           .screenRefresh_i(screenRefresh_i),
@@ -91,10 +86,6 @@ GraphicsController GCTLR (.clk_i(clkMain_i), .clk100MHz_i(clk100MHz_i), .rst_i (
                           .endOfMap_o(endOfMap_w),
                           .ready_next_o(ready_next_w),
                           .gameState_i(mgState_w), .color_o(color_o));
-
-// L/R controller
-
-// collision controller
 
 //////////////////////////////////////////////////////////////////////////////////
 // GAME STATE MACHINE
@@ -136,187 +127,180 @@ end
 
 //////////////////////////////////////////////////////////////////////////////////
 // game state logic
-always @(*) begin
-    
+always @(*) begin   
     // maintain current gameplay registers by default
-        mgStateNext_r                   = mgStateCurr_r; // WAS PREVIOUSLY COMMENTED OUT
-        player_reset_next_r             = FALSE;
-        game_level_transition_next_r    = FALSE; 
-        map_select_next_r               = map_select_r;
-        difficulty_sel_next_r           = difficulty_sel_r;
-        // game logic
-        case(mgStateCurr_r) 
-            MG_INIT: begin
-                mgStateNext_r           = MG_SPLASH_SCRN;
-                map_select_next_r       = 0;
-                difficulty_sel_next_r   = DIFF_EASY;
-            end        
-            MG_SPLASH_SCRN: begin
-                // PRESS ANY BUTTON TO GO TO NEXT STATE 
-                if((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w) && (~moonROM_busy_w)) begin            
-                    mgStateNext_r       = MG_MSG_SCRN;
-                end
-                else begin
-                    mgStateNext_r       = MG_SPLASH_SCRN;
-                end
-                map_select_next_r       = 0;
-            end 
-            MG_MSG_SCRN :begin 
-                // PRESS FIRE BUTTON TO PLAY GAME
-                if (mid_e_w) begin //((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
-                    mgStateNext_r       = MG_LEVEL_TEXT;
-                end
-                else if (jump_e_w) begin
-                    difficulty_sel_next_r = ~difficulty_sel_r;
-                    mgStateNext_r       = MG_MSG_SCRN;    
-                end
-                else begin               
-                    mgStateNext_r       = MG_MSG_SCRN;
-                end    
-                map_select_next_r       = 0;                
-            end 
-            MG_LEVEL_TEXT : begin 
-                if(ready_next_w) begin   
-                    if(map_select_r == 0) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL;  
-                                              
-                    end                    
-                    if(map_select_r == 1) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL_2;  
-                                              
-                    end 
-                    else if(map_select_r == 2) begin 
-                        mgStateNext_r   = MG_PLAY_LEVEL_3; 
-                    end
-                end 
-                    else 
-                        mgStateNext_r = MG_LEVEL_TEXT;                   
+    mgStateNext_r                   = mgStateCurr_r; 
+    player_reset_next_r             = FALSE;
+    game_level_transition_next_r    = FALSE; 
+    map_select_next_r               = map_select_r;
+    difficulty_sel_next_r           = difficulty_sel_r;
+    // game logic
+    case(mgStateCurr_r) 
+        MG_INIT: begin
+            mgStateNext_r           = MG_SPLASH_SCRN;
+            map_select_next_r       = 0;
+            difficulty_sel_next_r   = DIFF_EASY;
+        end        
+        ///////////////////////////////////////////////////////////////
+        MG_SPLASH_SCRN: begin
+            // PRESS ANY BUTTON TO GO TO NEXT STATE 
+            if((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w) && (~moonROM_busy_w)) begin            
+                mgStateNext_r       = MG_MSG_SCRN;
             end
-           
-            MG_PLAY_LEVEL: begin
-                map_select_next_r   = 0;
-                if(damage_w == 0) begin 
-                    mgStateNext_r       = MG_PLAYERLOST;
-                    //map_select_next_r   = 0;
-                end 
-                else if (endOfMap_w) begin 
-                    mgStateNext_r       = MG_LEVEL_TRANSITION;
-                    //map_select_next_r   = 1;
-                end 
-                else begin 
-                    mgStateNext_r       = MG_PLAY_LEVEL;
-                    //map_select_next_r   = 0;
-                end     
-            end  
-            MG_PLAY_LEVEL_2: begin
-                map_select_next_r   = 1;
-                if(damage_w == 0) begin 
-                    mgStateNext_r       = MG_PLAYERLOST;
-                    //map_select_next_r   = 0;
-                end 
-                else if (endOfMap_w) begin 
-                    mgStateNext_r       = MG_LEVEL_TRANSITION;
-                    //map_select_next_r   = 2;
-                end 
-                else begin 
-                    mgStateNext_r       = MG_PLAY_LEVEL_2;
-                    //map_select_next_r   = 1;
-                end     
-            end 
-            
-            MG_PLAY_LEVEL_3: begin
-                map_select_next_r   = 2;
-                if(damage_w == 0) begin 
-                    mgStateNext_r       = MG_PLAYERLOST;
-                    //map_select_next_r   = map_select_next_r;
-                end 
-                else if (endOfMap_w) begin 
-                    mgStateNext_r       = MG_PLAYERWIN;
-                    //map_select_next_r   = 2;
-                end 
-                else begin 
-                    mgStateNext_r       = MG_PLAY_LEVEL_3;
-                    //map_select_next_r   = 2;
-                end     
-            end 
-            
-            MG_LEVEL_TRANSITION: begin
-                //mgStateNext_r           = MG_PLAY_LEVEL;
-                
-                if(ready_next_w && mid_e_w) begin                 
-                    map_select_next_r               = map_select_r + 1;
-                    game_level_transition_next_r    = TRUE;
-                    mgStateNext_r                   = MG_LEVEL_LOADING; 
-                end 
-                else begin
-                    mgStateNext_r                   = MG_LEVEL_TRANSITION; 
-                    //map_select_next_r               = map_select_next_r;
-                end 
-            end 
-            MG_LEVEL_LOADING : begin 
-                if(moonROM_busy_done_w) begin           // wait for new bot RAM to load from the map  
-                   mgStateNext_r = MG_LEVEL_TEXT;
-
-                   //if(map_select_r == 0) begin 
-                    //    mgStateNext_r   = MG_PLAY_LEVEL;  
-                    //                          
-                    //end                    
-                    //if(map_select_r == 1) begin 
-                    //    mgStateNext_r   = MG_PLAY_LEVEL_2;  
-                    //                          
-                    //end 
-                    //else if(map_select_r == 2) begin 
-                    //    mgStateNext_r   = MG_PLAY_LEVEL_3; 
-                    //end 
-                end              
-                else begin 
-                    mgStateNext_r       = MG_LEVEL_LOADING; 
-                    map_select_next_r   = map_select_r;                
-                end           
-            end 
-            MG_PLAYERWIN: begin
-                if(ready_next_w && (fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
-                    mgStateNext_r           = MG_INIT;
-                    player_reset_next_r     = TRUE;
-                    map_select_next_r       = map_select_r;
-                end
-                else begin
-                    mgStateNext_r           = MG_PLAYERWIN;
-                    map_select_next_r       = map_select_r;
-                end   
-            end   
-            MG_PLAYERLOST: begin
-                if (ready_next_w) 
-                    mgStateNext_r = MG_GAMEOVER;
-                else 
-                    mgStateNext_r = MG_PLAYERLOST;
-                map_select_next_r = map_select_r;    
-            end 
-            MG_GAMEOVER: begin
-                // restart game from level 1 
-                if(rvs_e_w ) begin            
-                    mgStateNext_r       = MG_INIT;
-                    player_reset_next_r = TRUE;
-                    map_select_next_r   = 0;
-                end
-                else if (fwd_e_w) begin 
-                    mgStateNext_r               = MG_LEVEL_LOADING;
-                    game_level_transition_next_r= TRUE;
-                    map_select_next_r           = map_select_r;
-                end 
-                // remain on game over screen 
-                else begin
-                    mgStateNext_r = MG_GAMEOVER;
-                    //map_select_next_r = map_select_next_r;
-                end            
-            
+            else begin
+                mgStateNext_r       = MG_SPLASH_SCRN;
+            end
+            map_select_next_r       = 0;
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_MSG_SCRN :begin 
+            // PRESS FIRE BUTTON TO PLAY GAME
+            if (mid_e_w) begin //((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
+                mgStateNext_r       = MG_LEVEL_TEXT;
+            end
+            else if (jump_e_w) begin
+                difficulty_sel_next_r = ~difficulty_sel_r;
+                mgStateNext_r       = MG_MSG_SCRN;    
+            end
+            else begin               
+                mgStateNext_r       = MG_MSG_SCRN;
             end    
-            default : begin 
-                player_reset_next_r      = FALSE;
-                mgStateNext_r            = MG_INIT; 
-                map_select_next_r        = 0;
-            end        
-        endcase   
+            map_select_next_r       = 0;                
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_LEVEL_TEXT : begin 
+            if(ready_next_w) begin   
+                if(map_select_r == 0) begin 
+                    mgStateNext_r   = MG_PLAY_LEVEL;  
+                                          
+                end                    
+                if(map_select_r == 1) begin 
+                    mgStateNext_r   = MG_PLAY_LEVEL_2;  
+                                          
+                end 
+                else if(map_select_r == 2) begin 
+                    mgStateNext_r   = MG_PLAY_LEVEL_3; 
+                end
+            end 
+                else 
+                    mgStateNext_r = MG_LEVEL_TEXT;                   
+        end
+        ///////////////////////////////////////////////////////////////
+        MG_PLAY_LEVEL: begin
+            map_select_next_r   = 0;
+            if(damage_w == 0) begin 
+                mgStateNext_r       = MG_PLAYERLOST;
+            end 
+            else if (endOfMap_w) begin 
+                mgStateNext_r       = MG_LEVEL_TRANSITION;
+            end 
+            else begin 
+                mgStateNext_r       = MG_PLAY_LEVEL;
+            end     
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_PLAY_LEVEL_2: begin
+            map_select_next_r   = 1;
+            if(damage_w == 0) begin 
+                mgStateNext_r       = MG_PLAYERLOST;
+                //map_select_next_r   = 0;
+            end 
+            else if (endOfMap_w) begin 
+                mgStateNext_r       = MG_LEVEL_TRANSITION;
+                //map_select_next_r   = 2;
+            end 
+            else begin 
+                mgStateNext_r       = MG_PLAY_LEVEL_2;
+                //map_select_next_r   = 1;
+            end     
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_PLAY_LEVEL_3: begin
+            map_select_next_r   = 2;
+            if(damage_w == 0) begin 
+                mgStateNext_r       = MG_PLAYERLOST;
+                //map_select_next_r   = map_select_next_r;
+            end 
+            else if (endOfMap_w) begin 
+                mgStateNext_r       = MG_PLAYERWIN;
+                //map_select_next_r   = 2;
+            end 
+            else begin 
+                mgStateNext_r       = MG_PLAY_LEVEL_3;
+                //map_select_next_r   = 2;
+            end     
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_LEVEL_TRANSITION: begin
+            //mgStateNext_r           = MG_PLAY_LEVEL;
+            
+            if(ready_next_w && mid_e_w) begin                 
+                map_select_next_r               = map_select_r + 1;
+                game_level_transition_next_r    = TRUE;
+                mgStateNext_r                   = MG_LEVEL_LOADING; 
+            end 
+            else begin
+                mgStateNext_r                   = MG_LEVEL_TRANSITION; 
+                //map_select_next_r               = map_select_next_r;
+            end 
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_LEVEL_LOADING : begin 
+            if(moonROM_busy_done_w) begin           // wait for new bot RAM to load from the map  
+               mgStateNext_r = MG_LEVEL_TEXT;
+            end              
+            else begin 
+                mgStateNext_r       = MG_LEVEL_LOADING; 
+                map_select_next_r   = map_select_r;                
+            end           
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_PLAYERWIN: begin
+            if(ready_next_w && (fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
+                mgStateNext_r           = MG_INIT;
+                player_reset_next_r     = TRUE;
+                map_select_next_r       = map_select_r;
+            end
+            else begin
+                mgStateNext_r           = MG_PLAYERWIN;
+                map_select_next_r       = map_select_r;
+            end   
+        end   
+        ///////////////////////////////////////////////////////////////
+        MG_PLAYERLOST: begin
+            if (ready_next_w) 
+                mgStateNext_r = MG_GAMEOVER;
+            else 
+                mgStateNext_r = MG_PLAYERLOST;
+            map_select_next_r = map_select_r;    
+        end 
+        ///////////////////////////////////////////////////////////////
+        MG_GAMEOVER: begin
+            // restart game from level 1 
+            if(rvs_e_w ) begin            
+                mgStateNext_r       = MG_INIT;
+                player_reset_next_r = TRUE;
+                map_select_next_r   = 0;
+            end
+            else if (fwd_e_w) begin 
+                mgStateNext_r               = MG_LEVEL_LOADING;
+                game_level_transition_next_r= TRUE;
+                map_select_next_r           = map_select_r;
+            end 
+            // remain on game over screen 
+            else begin
+                mgStateNext_r = MG_GAMEOVER;
+                //map_select_next_r = map_select_next_r;
+            end            
+        
+        end    
+        ///////////////////////////////////////////////////////////////
+        default : begin 
+            player_reset_next_r      = FALSE;
+            mgStateNext_r            = MG_INIT; 
+            map_select_next_r        = 0;
+        end        
+    endcase   
 end
 assign bot_fire_o = bot_fire_w;
 assign game_reset_w = player_reset_next_r || rst_i;
