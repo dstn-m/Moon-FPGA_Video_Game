@@ -21,13 +21,13 @@
 
 module gnd_tile_rom(
     input clk_i,
-    input [10:0] addr,
+    input [9:0] addr,
     output reg [11:0] color_o
     );
 
 (* rom_style = "block" *)
 
-reg [10:0] addr_in;
+reg [9:0] addr_in;
 
 always @ (posedge clk_i) begin
     addr_in <= addr;            // latch in current address

@@ -57,7 +57,6 @@ localparam state_JUMPING = 2'b01;
 localparam state_FALLING = 2'b10;
 
 //////////////////////////////////////////////////////////////////////////////////
-reg jump_prev;
 wire jump_pulse;
 reg[7:0] dy_counter = 0;
 wire[3:0] fall_increment;
@@ -202,7 +201,6 @@ always @ (posedge clk_i) begin
 		dy_counter <= 0;		
     end
     else begin
-		jump_prev <= jump;
         if((gameState_i != MG_PLAY_LEVEL)   || 
            (gameState_i != MG_PLAY_LEVEL_2) ||
            (gameState_i != MG_PLAY_LEVEL_3)) begin 

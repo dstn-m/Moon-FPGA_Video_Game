@@ -7,14 +7,24 @@ create_clock -period 10.000 -name clk_i [get_ports clk_i]
 
 set_property PACKAGE_PIN U17 [get_ports rst_i]
 set_property IOSTANDARD LVCMOS33 [get_ports rst_i]
+set_false_path -from [get_ports rst_i]
+
 set_property PACKAGE_PIN T17 [get_ports BTNR_i]
 set_property IOSTANDARD LVCMOS33 [get_ports BTNR_i]
+set_false_path -from [get_ports BTNR_i]
+
 set_property PACKAGE_PIN W19 [get_ports BTNL_i]
 set_property IOSTANDARD LVCMOS33 [get_ports BTNL_i]
+set_false_path -from [get_ports BTNL_i]
+
 set_property PACKAGE_PIN T18 [get_ports BTNU_i]
 set_property IOSTANDARD LVCMOS33 [get_ports BTNU_i]
+set_false_path -from [get_ports BTNU_i]
+
 set_property PACKAGE_PIN U18 [get_ports BTNC_i]
 set_property IOSTANDARD LVCMOS33 [get_ports BTNC_i]
+set_false_path -from [get_ports BTNC_i]
+
 ##VGA
 set_property PACKAGE_PIN G19 [get_ports {red_o[0]}]
 set_property IOSTANDARD LVCMOS33 [get_ports {red_o[0]}]
@@ -45,55 +55,39 @@ set_property IOSTANDARD LVCMOS33 [get_ports hsync_o]
 set_property PACKAGE_PIN R19 [get_ports vsync_o]
 set_property IOSTANDARD LVCMOS33 [get_ports vsync_o]
 
-# AUDIO
+## EXTERNAL BUTTONS ON JA PORT
 ##Sch name = JA1
 set_property PACKAGE_PIN J1 [get_ports scrn_right_n_i]
 set_property IOSTANDARD LVCMOS33 [get_ports scrn_right_n_i]
+set_false_path -from [get_ports scrn_right_n_i]
+
 ##Sch name = JA2
 set_property PACKAGE_PIN L2 [get_ports jump_n_i]
 set_property IOSTANDARD LVCMOS33 [get_ports jump_n_i]
+set_false_path -from [get_ports jump_n_i]
+
 ##Sch name = JA3
 set_property PACKAGE_PIN J2 [get_ports scrn_left_n_i]
 set_property IOSTANDARD LVCMOS33 [get_ports scrn_left_n_i]
+set_false_path -from [get_ports scrn_left_n_i]
+
 ##Sch name = JA4
 set_property PACKAGE_PIN G2 [get_ports fire_btn_n_i]
 set_property IOSTANDARD LVCMOS33 [get_ports fire_btn_n_i]
-##Sch name = JA7
-set_property PACKAGE_PIN H1 [get_ports audioPWM_o]
-set_property IOSTANDARD LVCMOS33 [get_ports audioPWM_o]
+set_false_path -from [get_ports fire_btn_n_i]
 
-
-##Pmod Header JA
-##Sch name = JA1
-#set_property PACKAGE_PIN J1 [get_ports {JA[0]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA2
-#set_property PACKAGE_PIN L2 [get_ports {JA[1]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA3
-#set_property PACKAGE_PIN J2 [get_ports {JA[2]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA4
-#set_property PACKAGE_PIN G2 [get_ports {JA[3]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA7
-#set_property PACKAGE_PIN H1 [get_ports {JA[4]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA8
-#set_property PACKAGE_PIN K2 [get_ports {JA[5]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA9
-#set_property PACKAGE_PIN H2 [get_ports {JA[6]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
-##Sch name = JA10
-#set_property PACKAGE_PIN G3 [get_ports {JA[7]}]
-#set_property IOSTANDARD LVCMOS33 [get_ports {}]
 
 ##UART BIT-BANG WITH GPIO PINS
 ##Pmod Header JB
-##Sch name = JB1
-set_property PACKAGE_PIN A14 [get_ports {uart_rx_i}]					
+##Sch name = JB4
+set_property PACKAGE_PIN B16 [get_ports {uart_rx_i}]				
 set_property IOSTANDARD LVCMOS33 [get_ports {uart_rx_i}]
+set_false_path -from [get_ports uart_rx_i]
+
+# AUDIO
+##Sch name = JB10
+set_property PACKAGE_PIN C16 [get_ports audioPWM_o]
+set_property IOSTANDARD LVCMOS33 [get_ports audioPWM_o]
 
 ## LEDs
 set_property PACKAGE_PIN U16 [get_ports {led_o[0]}]

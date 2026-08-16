@@ -22,12 +22,12 @@
 
 module botLaser_rom(
     input clk_i,
-    input [8:0] addr,
+    input [7:0] addr,
     output reg [11:0] color_o
     );
 (* rom_style = "block" *)
 
-reg[8:0] addr_in;
+reg[7:0] addr_in;
 
 always @ (posedge clk_i) begin
     addr_in <= addr;            // latch in current address

@@ -23,13 +23,13 @@
 module bg_rom 
     (
     input clk_i,
-    input [11:0] addr,
+    input [10:0] addr,
     output reg [11:0] color_o
     );
     
 (* rom_style = "block" *)
 
-reg[11:0] addr_in;
+reg[10:0] addr_in;
 
 always @ (posedge clk_i) begin
     addr_in <= addr;            // latch in current address

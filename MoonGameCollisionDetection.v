@@ -32,18 +32,16 @@ module MoonGameCollisionDetection #(
                                     `include "MoonGameParams.v"
                                     )
     (
-    input clk_i, rst_i, fwd_i, rvs_i, player_active_i, frameRefresh_i, grounded_i,
+    input clk_i, rst_i, rvs_i, player_active_i, frameRefresh_i, grounded_i,
     input [10:0] px_i, py_i,
     input[9:0] player_x_i, player_y_i,
     input[3:0]currColDisplay_i,
 	input [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_i,     
     output reg[3:0] player_col_r,
-    //output[7:0] next_obj,
 	output collision_right_o, collision_left_o 
     );    
 
-reg [3:0] //player_col_r = 0,       // active column where the player sprite is
-          col_left_r = 0,           // column to left of player sprite 
+reg [3:0] col_left_r = 0,           // column to left of player sprite 
           col_right_r = 0;          // column to right of player sprite
 reg [3:0] surface_object_r = 0;     //, 
 
@@ -60,7 +58,6 @@ reg collision_left_r = FALSE,
 //      | dn   |/\/\/\/| dn   |     row 
 //      |______|\/\/\/\|______|
 //      
-
 
 wire [9:0]player_y_foot_w;
 assign player_y_foot_w = player_y_i + 60;
@@ -198,8 +195,7 @@ always @ (posedge clk_i) begin
                                        surfacesActiveRight_w[0];
             surfacesActiveLeft_r    <= surfacesActiveLeft_w[2] | 
                                        surfacesActiveLeft_w[1] |
-                                       surfacesActiveLeft_w[0];
-     
+                                       surfacesActiveLeft_w[0];    
         end
         else if (player_y_foot_w <= LEVEL1) begin
             o_right_r[RMEM]         <= barrier_right_w[2];  
@@ -210,8 +206,7 @@ always @ (posedge clk_i) begin
             surfacesActiveRight_r   <= surfacesActiveRight_w[1] |
                                        surfacesActiveRight_w[0];
             surfacesActiveLeft_r    <= surfacesActiveLeft_w[1] |
-                                       surfacesActiveLeft_w[0];            
-          
+                                       surfacesActiveLeft_w[0];                     
         end
         
         else if (player_y_foot_w <= LEVEL0) begin
@@ -221,8 +216,7 @@ always @ (posedge clk_i) begin
             o_left_r[LDMEM]         <= surfacesActiveLeft_w[0];   
             
             surfacesActiveRight_r   <= surfacesActiveRight_w[0];
-            surfacesActiveLeft_r    <= surfacesActiveLeft_w[0];            
-            
+            surfacesActiveLeft_r    <= surfacesActiveLeft_w[0];                       
         end         
         else begin
             o_right_r[RMEM]         <= barrier_right_w[0];  
@@ -231,13 +225,11 @@ always @ (posedge clk_i) begin
             o_left_r[LDMEM]         <= FALSE;
             
             surfacesActiveRight_r   <= FALSE;
-            surfacesActiveLeft_r    <= FALSE;             
-            
+            surfacesActiveLeft_r    <= FALSE;                      
         end   
     end    
 end
 
-//assign next_obj = object_right_r;
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // DETERMINE IF OBJECTS ARE CONSIDERED SURFACES OR BARRIERS
@@ -293,8 +285,7 @@ end
 always @ (posedge clk_i) begin
     if(rst_i) begin
         collision_left_r    <= FALSE;
-        collision_right_r   <= FALSE;
-        
+        collision_right_r   <= FALSE;        
     end
     else begin
         if ((px_i == player_x_i + PLAYER_FRONT_OFFSET) &&
@@ -314,9 +305,7 @@ always @ (posedge clk_i) begin
         if(frameRefresh_i) begin 
             collision_right_r <= FALSE;
             collision_left_r  <= FALSE;
-        end 
-
-        
+        end      
     end 
 end 
 

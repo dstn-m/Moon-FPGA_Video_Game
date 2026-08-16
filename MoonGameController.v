@@ -24,7 +24,7 @@ module MoonGameController #(
                             `include "MoonGameParams.v"
                             )
     (
-    input clkMain_i, clk100MHz_i, rst_i, 
+    input clk100MHz_i, rst_i, 
     input [10:0] px_i, py_i,    // x = cols, y = rows
     input fwd_i, rvs_i, jump_i, mid_i,
     input screenRefresh_i, disp_active_i,
@@ -64,16 +64,21 @@ wire bot_fire_w;
 
 reg fwd_p, rvs_p, jump_p, mid_p;
 wire fwd_e_w, rvs_e_w, jump_e_w, mid_e_w;
+
+//////////////////////////////////////////////////////////////////////////////////
 assign fwd_e_w  =  fwd_i & ~fwd_p;
 assign rvs_e_w  =  rvs_i & ~rvs_p;
 assign jump_e_w = jump_i & ~jump_p;
 assign mid_e_w  =  mid_i & ~mid_p;
 assign moonROM_busy_done_w = ~moonROM_busy_r & moonROM_busy_prev_r;
 //////////////////////////////////////////////////////////////////////////////////
-// SUB-MODULES
-//------------
-
-// graphics engine
+// latch pixel counters in with 100 MHz clock 
+always@(posedge clk100MHz_i) begin
+    px_r <= px_i;
+    py_r <= py_i;
+end   
+//////////////////////////////////////////////////////////////////////////////////
+// GRAPHICS ENGINE 
 GraphicsController GCTLR (.clk100MHz_i(clk100MHz_i), .rst_i (game_level_transition_w),//(game_reset_w), 
                           .px_i(px_r), .py_i(py_r),
                           .fwd_i(fwd_i), .rvs_i(rvs_i), .jump_i(jump_i), .mid_i(mid_i),
@@ -89,12 +94,7 @@ GraphicsController GCTLR (.clk100MHz_i(clk100MHz_i), .rst_i (game_level_transiti
 
 //////////////////////////////////////////////////////////////////////////////////
 // GAME STATE MACHINE
-//////////////////////////////////////////////////////////////////////////////////
-// latch pixel counters in with 100 MHz clock 
-always@(posedge clk100MHz_i) begin
-    px_r <= px_i;
-    py_r <= py_i;
-end     
+//////////////////////////////////////////////////////////////////////////////////  
   
 // synchronous next-state assignment
 always@(posedge clk100MHz_i) begin
@@ -155,7 +155,7 @@ always @(*) begin
         ///////////////////////////////////////////////////////////////
         MG_MSG_SCRN :begin 
             // PRESS FIRE BUTTON TO PLAY GAME
-            if (mid_e_w) begin //((fwd_e_w || rvs_e_w || jump_e_w || mid_e_w)) begin            
+            if (mid_e_w) begin            
                 mgStateNext_r       = MG_LEVEL_TEXT;
             end
             else if (jump_e_w) begin
@@ -203,15 +203,12 @@ always @(*) begin
             map_select_next_r   = 1;
             if(damage_w == 0) begin 
                 mgStateNext_r       = MG_PLAYERLOST;
-                //map_select_next_r   = 0;
             end 
             else if (endOfMap_w) begin 
                 mgStateNext_r       = MG_LEVEL_TRANSITION;
-                //map_select_next_r   = 2;
             end 
             else begin 
                 mgStateNext_r       = MG_PLAY_LEVEL_2;
-                //map_select_next_r   = 1;
             end     
         end 
         ///////////////////////////////////////////////////////////////
@@ -219,21 +216,16 @@ always @(*) begin
             map_select_next_r   = 2;
             if(damage_w == 0) begin 
                 mgStateNext_r       = MG_PLAYERLOST;
-                //map_select_next_r   = map_select_next_r;
             end 
             else if (endOfMap_w) begin 
                 mgStateNext_r       = MG_PLAYERWIN;
-                //map_select_next_r   = 2;
             end 
             else begin 
                 mgStateNext_r       = MG_PLAY_LEVEL_3;
-                //map_select_next_r   = 2;
             end     
         end 
         ///////////////////////////////////////////////////////////////
-        MG_LEVEL_TRANSITION: begin
-            //mgStateNext_r           = MG_PLAY_LEVEL;
-            
+        MG_LEVEL_TRANSITION: begin            
             if(ready_next_w && mid_e_w) begin                 
                 map_select_next_r               = map_select_r + 1;
                 game_level_transition_next_r    = TRUE;
@@ -241,7 +233,6 @@ always @(*) begin
             end 
             else begin
                 mgStateNext_r                   = MG_LEVEL_TRANSITION; 
-                //map_select_next_r               = map_select_next_r;
             end 
         end 
         ///////////////////////////////////////////////////////////////
@@ -290,7 +281,6 @@ always @(*) begin
             // remain on game over screen 
             else begin
                 mgStateNext_r = MG_GAMEOVER;
-                //map_select_next_r = map_select_next_r;
             end            
         
         end    
@@ -302,12 +292,12 @@ always @(*) begin
         end        
     endcase   
 end
-assign bot_fire_o = bot_fire_w;
-assign game_reset_w = player_reset_next_r || rst_i;
-assign game_level_transition_w = game_level_transition_r || game_reset_w;
-assign map_select_w = map_select_r;
-assign difficulty_sel_w = difficulty_sel_r;
-assign mgState_w = mgStateCurr_r;
 
+assign bot_fire_o               = bot_fire_w;
+assign game_reset_w             = player_reset_next_r || rst_i;
+assign game_level_transition_w  = game_level_transition_r || game_reset_w;
+assign map_select_w             = map_select_r;
+assign difficulty_sel_w         = difficulty_sel_r;
+assign mgState_w                = mgStateCurr_r;
 
 endmodule

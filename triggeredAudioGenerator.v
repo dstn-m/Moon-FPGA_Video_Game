@@ -22,7 +22,7 @@
 
 module triggeredAudioGenerator #(parameter AUDIO_BITS = 8, ADDR_BITS = 13, MAX_ADDR = 8033) 
     (
-    input sampleClock_i, rst_i, trigger_i,
+    input clk_i, sampleClock_i, rst_i, trigger_i,
     output active_o,
     output [AUDIO_BITS-1:0] pwmVal_o
     );
@@ -34,23 +34,24 @@ wire [ADDR_BITS-1:0] rom_addr_w;
 // input :  pwm clock, rst
 // outputs: pwm value 
 GunfireAudio_rom #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(ADDR_BITS)) GFAR
-             (.clk_i(sampleClock_i), .rom_addr_i(rom_addr_w), .audioByte_o(pwmVal_o));     
+             (.clk_i(clk_i), .rom_addr_i(rom_addr_w), .audioByte_o(pwmVal_o));     
     
-always @(posedge sampleClock_i)
+always @(posedge clk_i)
 begin
     if(rst_i) begin
         rom_addr_r <= 0;
     end
-
     else begin  
-        if (trigger_i) begin
-            rom_addr_r <= 0;
-        end
-        else begin
-            if (rom_addr_r < MAX_ADDR) begin
-                rom_addr_r <= rom_addr_r + 1;
-            end   
-        end            
+        if(sampleClock_i) begin 
+            if (trigger_i) begin
+                rom_addr_r <= 0;
+            end
+            else begin
+                if (rom_addr_r < MAX_ADDR) begin
+                    rom_addr_r <= rom_addr_r + 1;
+                end   
+            end 
+        end 
     end 
 end
        

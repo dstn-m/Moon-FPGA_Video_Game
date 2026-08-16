@@ -10,6 +10,11 @@
 // Target Devices: Basys3
 // Tool Versions: 
 // Description: 
+//
+//  Module instantiates and interfaces with all submodules that output visual data.
+//  Also contains clocked processes to generate animations that do not require 
+//  entire additional modules to be created, such as the MOON logo, the moon, 
+//  the escape pod that flies up when the game is won, and transition screens. 
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
@@ -81,6 +86,12 @@ wire botLaser_active_w, bot_dir_w;
 //--------------------------------- 
 wire bot_damaged_w = moonbotActive_w && playerLaser_active_w;
 wire bot_fire_w;
+//////////////////////////////////////////////////////////////////////////////////   
+//////////////////////////////////////////////////////////////////////////////////   
+//////////////////////////////////////////////////////////////////////////////////   
+//                          ANIMATION PROCESSES                                 //
+//////////////////////////////////////////////////////////////////////////////////   
+//////////////////////////////////////////////////////////////////////////////////   
 //////////////////////////////////////////////////////////////////////////////////                        
 // DRAW LOGO DURING SPLASH SCREEN
 //////////////////////////////////////////////////////////////////////////////////
@@ -154,7 +165,7 @@ reg        color_toggle;
 wire [PLAYER_MAX_DAMAGE-1:0] damage_display_w;
 
 wire [3:0] orb_col_w, orb_row_w;
-wire[8:0]  orb_addr_w;
+wire[7:0]  orb_addr_w;
 wire [PLAYER_MAX_DAMAGE-1:0] orb_active_w;
 wire[11:0] orb_color_w;
 
@@ -238,7 +249,6 @@ assign moon_active_w = (moon_color_w != GRN)&&
                           
 assign moon_addr_w   = {moon_row_w, moon_col_w}; 
 
-
 //////////////////////////////////////////////////////////////////////////////////   
 //////////////////////////////////////////////////////////////////////////////////
 // DRAW ESCAPE POD WHEN PLAYER IS VICTORIOUS
@@ -309,7 +319,34 @@ assign pod_active_w     =(pod_color_w != GRN) &&
                           
 assign pod_addr_w = {pod_row_w, pod_col_w}; 
 
-
+//////////////////////////////////////////////////////////////////////////////////  
+//////////////////////////////////////////////////////////////////////////////////  
+// use a toggle bit to animate grid patterns for splash screen 
+// and level transitions
+always @(posedge clk100MHz_i) begin
+    if (rst_i) begin
+        animate_transition_counter_r <= 0;
+        color_toggle <= 0;
+    end
+    else begin
+        color_toggle = (py_i[0] | px_i[0]) + 1;
+        
+        // 'curtain drop' animation counter - fill screen with grid 
+        if ((damage_display_w == 0) ||                  // player dies - create falling screen 
+            (gameState_i == MG_PLAYERWIN) ||            //
+            (gameState_i == MG_LEVEL_TRANSITION) ||     //    
+            (gameState_i == MG_LEVEL_TEXT)) begin       //
+            if(frameLoaded_w) begin
+                if (animate_transition_counter_r >=  MAX_Y_CNT - 1)
+                    animate_transition_counter_r <= MAX_Y_CNT - 1;
+                else 
+                    animate_transition_counter_r <= animate_transition_counter_r + 3;     
+            end   
+        end
+        else   
+            animate_transition_counter_r <= 0;
+    end 
+end  
 //////////////////////////////////////////////////////////////////////////////////   
 // DRAW RANDOMLY LOCATED STARS 
 // CHANGING POSITIONS TO GIVE THE APPEARANCE OF 'TWINKLING'
@@ -362,7 +399,6 @@ initial begin
     star_y_r[14]    = 171;
     star_y_r[15]    = 18;
 
-
     star_toggle_x_r  = 1;
     star_toggle_y_r  = 1;
     star_counter     = 1;
@@ -413,21 +449,18 @@ always @(posedge clk100MHz_i) begin
                          (star_x_w == star_x_r[star_counter[6:3]])      && (star_y_w == star_y_r[star_counter[6:3]])        ? 1 :0;                      
     end        
 end 
-
 //////////////////////////////////////////////////////////////////////////////////
-// SUB-MODULES
-//------------
-//
-
+//////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////
 // map controller
 wire [(MAPMEM_BITS*(DISPLAY_COLS+1))-1:0] mapDataRAM_w;
 wire[3:0] col_wire;
 
 // debug wires 
-wire[3:0]test_w; 
-wire [11:0]test_w2;
-wire[7:0] obj_wire;
-//
+wire[7:0] test_w;
+//////////////////////////////////////////
+// SUB-MODULES
 MoonGameMapEngine MGME
                (.clk_i(clk100MHz_i), .rst_i(rst_i), 
                 .disp_active_i(disp_active_i), 
@@ -467,7 +500,7 @@ MoonGamePlayerEngine MGPE
                 .color_o(char_color_w));
 
 MoonGameCollisionDetection MGCD 
-               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fwd_i(fwd_i), .rvs_i(rvs_i), .player_active_i(char_active_w), 
+               (.clk_i(clk100MHz_i), .rst_i(rst_i), .rvs_i(rvs_i), .player_active_i(char_active_w), 
                 .frameRefresh_i(frameLoaded_w),
                 .px_i(px_i), .py_i(py_i),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
@@ -478,11 +511,9 @@ MoonGameCollisionDetection MGCD
                 .collision_right_o(collision_right_w), .collision_left_o(collision_left_w));
 
 MoonbotController MMGBOT
-               (.clk_i(clk100MHz_i), .rst_i(rst_i), .fire_i(player_fire_w),
-                .fwd_i(fwd_i), .rvs_i(rvs_i),
+               (.clk_i(clk100MHz_i), .rst_i(rst_i),
                 .frameRefresh_i(frameLoaded_w), 
-                .player_dir_i(player_dir_w),
-                .player_x_i(player_x_w), .player_y_i(player_y_w),
+                .player_x_i(player_x_w), 
                 .bot_x_o(bot_x_w), .bot_y_o(bot_y_w),
                 .pix_x(px_i), .pix_y(py_i),
                 .gameState_i(gameState_i),
@@ -496,7 +527,8 @@ MoonbotController MMGBOT
                 .bot_damaged_i(bot_damaged_w),
                 .bot_fire_o(bot_fire_w),
                 .bot_dir_o(bot_dir_w),
-                .moonbotActive_o(moonbotActive_w), .test_o(obj_wire),
+                .moonbotActive_o(moonbotActive_w), 
+                //.test_o(test_w),
                 .color_o(moonbot_color_w)); 
 
 MoonGameProjectileManager MGPM
@@ -507,10 +539,9 @@ MoonGameProjectileManager MGPM
                 .player_dir_i(player_dir_w),
                 .player_x_i(player_x_w), .player_y_i(player_y_w),
                 .bot_x_i(bot_x_w), .bot_y_i(bot_y_w),
-                .bot_fire_i(bot_fire_w),
-                .bot_dir_i(bot_dir_w),
+                .bot_fire_i(bot_fire_w),            
                 .pix_x(px_i), .pix_y(py_i),
-                //.test_o(obj_wire),
+                //.test_o(test_w),
                 .playerLaser_active_o(playerLaser_active_w),
                 .botLaser_active_o(botLaser_active_w),
                 .color_o(laser_color_w));
@@ -526,100 +557,44 @@ lifeMoon_rom LMR      (.clk_i(clk100MHz_i), .addr(orb_addr_w), .color_o(orb_colo
 escapePod_rom EPR     (.clk_i(clk100MHz_i), .addr(pod_addr_w), .color_o(pod_color_w));    
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
+//                      GRAPHICS CONTROLLER LOGIC                               // 
+//////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////
 // ASSIGN COLOR BASED ON LEVEL/ACTIVE GAME OBJECT
 always@(*) begin
     color_r = BLACK;    // load black as default color 
-    if(~disp_active_i) begin
-        color_r = BLACK;
-    end
+    ///////////////////////////////////////////////////////////////////
     // DEBUG BITS /////////////////////////////////
     /*
-    else if (px_i > 2 && px_i < 6 && py_i >2 && py_i < 6) begin 
-        color_r = (test_w2) ? WHITE : RED;
-    end    
-    else if (px_i > 12 && px_i < 16 && py_i >2 && py_i < 6) begin 
-        color_r = (playerLaser_active_w) ? WHITE : RED;
-    end  
-    else if (px_i > 2 && px_i < 6 && py_i >12 && py_i < 16) begin 
-        color_r = (test_w[1] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 12 && px_i < 16 && py_i >12 && py_i < 16) begin 
-        color_r = (test_w[0] == TRUE) ? WHITE : RED;
-    end 
-    //
-    
-    else if (px_i > 2 && px_i < 6 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[11] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 12 && px_i < 16 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[10] == TRUE) ? WHITE : RED;
-    end  
-    else if (px_i > 22 && px_i < 26 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[9] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 32 && px_i < 36 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[8] == TRUE) ? WHITE : RED;
-    end 
-    
-    else if (px_i > 42 && px_i < 46 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[7] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 52 && px_i < 56 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[6] == TRUE) ? WHITE : RED;
-    end  
-    else if (px_i > 62 && px_i < 66 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[5] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 72 && px_i < 76 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[4] == TRUE) ? WHITE : RED;
-    end 
-    else if (px_i > 82 && px_i < 86 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[3] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 92 && px_i < 96 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[2] == TRUE) ? WHITE : RED;
-    end  
-    else if (px_i > 102 && px_i < 106 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[1] == TRUE) ? WHITE : RED;
-    end    
-    else if (px_i > 112 && px_i < 116 && py_i >24 && py_i < 28) begin 
-        color_r = (test_w2[0] == TRUE) ? WHITE : RED;
-    end
-    */
-    /*
-    else if (px_i > 2 && px_i < 6 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[7] == TRUE) ? WHITE : RED;
+    if (px_i > 2 && px_i < 6 && py_i >36 && py_i < 40) begin 
+        color_r = (test_w[7] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 12 && px_i < 16 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[6] == TRUE) ? WHITE : RED;
+        color_r = (test_w[6] == TRUE) ? WHITE : RED;
     end  
     else if (px_i > 22 && px_i < 26 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[5] == TRUE) ? WHITE : RED;
+        color_r = (test_w[5] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 32 && px_i < 36 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[4] == TRUE) ? WHITE : RED;
+        color_r = (test_w[4] == TRUE) ? WHITE : RED;
     end 
     else if (px_i > 42 && px_i < 46 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[3] == TRUE) ? WHITE : RED;
+        color_r = (test_w[3] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 52 && px_i < 56 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[2] == TRUE) ? WHITE : RED;
+        color_r = (test_w[2] == TRUE) ? WHITE : RED;
     end  
     else if (px_i > 62 && px_i < 66 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[1] == TRUE) ? WHITE : RED;
+        color_r = (test_w[1] == TRUE) ? WHITE : RED;
     end    
     else if (px_i > 72 && px_i < 76 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[0] == TRUE) ? WHITE : RED;
+        color_r = (test_w[0] == TRUE) ? WHITE : RED;
     end     
-    */
-    /*
-    if (px_i > 72 && px_i < 76 && py_i >36 && py_i < 40) begin 
-        color_r = (obj_wire[0] == TRUE) ? GRN : RED;
-    end
-    */    
+    */ 
     ///////////////////////////////////////////////////////////////////
-
-    
+    if(~disp_active_i) begin
+        color_r = BLACK;
+    end     
     else if(text_active_w) begin
         color_r = text_color_w;
     end
@@ -668,9 +643,9 @@ always@(*) begin
             color_r = (map_active_w) ? game_map_color_w : BLACK;
 
     end 
-    else if (moonbotActive_w) begin 
-        color_r = moonbot_color_w;
-    end    
+    //else if (moonbotActive_w) begin 
+    //    color_r = moonbot_color_w;
+    //end    
 
     else if ((gameState_i == MG_PLAY_LEVEL)  ||
              (gameState_i == MG_PLAY_LEVEL_2) ||
@@ -679,6 +654,7 @@ always@(*) begin
                    botLaser_active_w                            ? laser_color_w :
                    (moon_active_w && game_map_color_w == BLACK) ? moon_color_w : 
                    (~bg_active_w && star_active_r)              ? WHITE : 
+                   moonbotActive_w                              ? moonbot_color_w : 
                    map_active_w                                 ? game_map_color_w : 
                    orb_active_w                                 ? orb_color_w : 
                    moon_border_w                                ? WHITE :BLACK;
@@ -697,34 +673,6 @@ always@(*) begin
         color_r = BLACK;
     end
 end
-
-///////////////////////////////////////////////////////////////////
-// use a toggle bit to animate grid patterns for splash screen 
-// and level transitions
-always @(posedge clk100MHz_i) begin
-    if (rst_i) begin
-        animate_transition_counter_r <= 0;
-        color_toggle <= 0;
-    end
-    else begin
-        color_toggle = (py_i[0] | px_i[0]) + 1;
-        
-        // 'curtain drop' animation counter - fill screen with grid 
-        if ((damage_display_w == 0) ||                  // player dies - create falling screen 
-            (gameState_i == MG_PLAYERWIN) ||            //
-            (gameState_i == MG_LEVEL_TRANSITION) ||     //    
-            (gameState_i == MG_LEVEL_TEXT)) begin       //
-            if(frameLoaded_w) begin
-                if (animate_transition_counter_r >=  MAX_Y_CNT - 1)
-                    animate_transition_counter_r <= MAX_Y_CNT - 1;
-                else 
-                    animate_transition_counter_r <= animate_transition_counter_r + 3;     
-            end   
-        end
-        else   
-            animate_transition_counter_r <= 0;
-    end 
-end  
 
 // top/bottom screen border animation
 assign top_bar_w  = (py_i > 15)  && (py_i < 19)  ? TRUE : FALSE;

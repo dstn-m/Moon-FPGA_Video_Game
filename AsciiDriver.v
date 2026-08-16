@@ -33,10 +33,10 @@ module AsciiDriver
 localparam C_H          = 7;
 localparam C_W          = 5;
 
-wire [5:0] charHeight, charWidth;
+//wire [5:0] charHeight, charWidth;
 wire [7:0] charData_w, charAddr_w;
-wire [2:0] charRow_r;
-wire [7:0] charCol_r; 
+wire [2:0] charRow_w;
+wire [7:0] charCol_w; 
 
 
 //-- ROM --//
@@ -44,16 +44,16 @@ wire [7:0] charCol_r;
 MoonGameAscii_rom AROM (.clk_i(clk_i), .addr(charAddr_w), .pixel_o(charData_w));
 //---------//
 
-
-//always @* begin
-assign    charRow_r = (py_i - y0) >> (scale_i);
-assign    charCol_r = (px_i - x0) >> (scale_i);
+// use the scale signal to upsize the text
+assign    charRow_w = (py_i - y0) >> (scale_i);
+assign    charCol_w = (px_i - x0) >> (scale_i);
 
 // character active    
 assign textActive_o = (px_i > x0) && (px_i < x0 + charWidth_i) && (py_i > y0) && (py_i < y0 + charHeight_i) && color_o;
 
-assign color_o = charData_w[charRow_r];
+// module outputs only 1 or 0 to indicate active text pixels 
+assign color_o = charData_w[charRow_w];
     
-assign charAddr_w = charCol_r + charSelect_i*C_W;
+assign charAddr_w = charCol_w + charSelect_i*C_W;
     
 endmodule

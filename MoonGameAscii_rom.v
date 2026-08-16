@@ -26,6 +26,8 @@ module MoonGameAscii_rom(
     output reg [7:0] pixel_o
     );
     
+(* rom_style = "block" *)
+    
 reg[7:0] addr_in;
 
 always @ (posedge clk_i) begin

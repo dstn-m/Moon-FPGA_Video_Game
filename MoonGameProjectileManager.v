@@ -9,8 +9,33 @@
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
-// Description: 
-// 
+// Description:
+//  I will note up front that this was probably not an efficient way to implement
+//  the game projectiles, but it was a good opportunity to get some experience with 
+//  using the 'generate' feature of Verilog. 
+//  
+//  This module handles the animation for both the bot and player lasers. Essentially, 
+//  one state machine was written for each and the 'generate' feature was used to duplicate
+//  the logic. Each generated process has an 'active' bit that is used somewhat as a select 
+//  signal in a multiplexer. When the 'fire' signal is received, the process muxes down to the 
+//  first inactive laser and activates it.   
+//
+//  The player lasers travel in a straight horizontal line, while the bot lasers utilize an  
+//  imperfect implementation of the Bresenham algorithm adaptation found here:
+//  https://projectf.io/posts/lines-and-triangles/ 
+//  to fire the lasers towards the player at whatever y-coordinate they happen to be. 
+//  There is some wobble, which may be expected, but the implementation here also resulted in lasers 
+//  sometimes getting into an unknown state where they would be fixed in place. 
+//  I believe it was to do with these calculations here both being false at the same time: 
+//
+//    bot_laser_movx_r[gii] = (2*bot_laser_err_r[gii] >=  bot_laser_dy_r[gii]);
+//    bot_laser_movy_r[gii] = (2*bot_laser_err_r[gii] <=  bot_laser_dx_r[gii]);
+//
+//  I got around this flaw by simply having the laser enter the 'done' state whenever this occured, or
+//  if the laser reached its target x-coordinate, whichever happens first. This has worked out quite 
+//  well during gameplay. The other limitation of the algorithm is that the bots cannot shoot straight up 
+//  or down, but this actually is a nice feature during gameplay. 
+//
 // Dependencies: 
 // 
 // Revision:
@@ -27,13 +52,12 @@ module MoonGameProjectileManager #(
                               )
     (
     input clk_i, rst_i, fwd_i, rvs_i,
-    input frameRefresh_i, player_dir_i, fire_i, laserImpact_i, bot_fire_i, bot_dir_i,
+    input frameRefresh_i, player_dir_i, fire_i, laserImpact_i, bot_fire_i,
     input [10:0] pix_x, pix_y, bot_x_i, bot_y_i,
     input [9:0]player_x_i, player_y_i,
-    output [7:0] test_o,
-	output playerLaser_active_o, botLaser_active_o, //test_o,
-    output [11:0] color_o
-	
+	output playerLaser_active_o, botLaser_active_o, 
+    output [11:0] color_o	
+    //output [7:0] test_o,  // debug 
     );
 
 localparam LASER_XY 	= 16;
@@ -50,11 +74,11 @@ localparam  LASER_X_F_OFFSET= 54,
             LASER_X_R_OFFSET= 7,
             LASER_Y_OFFSET  = 17;
            
-reg [2:0] laser_st_r        [MAX_PLAYER_LASERS-1:0];//         = LASER_IDLE;      
-reg [1:0] laser_seq_timer_r [MAX_PLAYER_LASERS-1:0];//   = 0;
-reg       laser_dir_r       [MAX_PLAYER_LASERS-1:0];//              = DIR_FWD;     
-reg[9:0]  laser_x_r         [MAX_PLAYER_LASERS-1:0],//          = 0, 
-          laser_y_r         [MAX_PLAYER_LASERS-1:0];//          = 0; 
+reg [2:0] laser_st_r        [MAX_PLAYER_LASERS-1:0];//         
+reg [1:0] laser_seq_timer_r [MAX_PLAYER_LASERS-1:0];//   
+reg       laser_dir_r       [MAX_PLAYER_LASERS-1:0];//          
+reg[9:0]  laser_x_r         [MAX_PLAYER_LASERS-1:0],//      
+          laser_y_r         [MAX_PLAYER_LASERS-1:0];//      
                
 wire[3:0] laser_col_w       [MAX_PLAYER_LASERS-1:0];
 wire[4:0] laser_row_w       [MAX_PLAYER_LASERS-1:0], 
@@ -121,9 +145,7 @@ initial begin
         laser_x_r[init]         <= 0;
         laser_y_r[init]         <= 0;
         laser_seq_timer_r[init] <= 0;
-
     end 
-
 end 
 
 //////////////////////////////////////////////////////////////////////
@@ -209,15 +231,11 @@ assign laser_row_w[gi] = pix_y - laser_y_r[gi] + laser_offset_w[gi];
 
 assign playerLaser_active_w[gi] = (laser_st_r[gi] == LASER_ACTIVE) &&
                                 ((pix_x >= laser_x_r[gi]) && (pix_x < (laser_x_r[gi] + LASER_XY)) &&
-                                (pix_y >= laser_y_r[gi]) && (pix_y < (laser_y_r[gi] + LASER_XY))); 
-                      
+                                 (pix_y >= laser_y_r[gi]) && (pix_y < (laser_y_r[gi] + LASER_XY)));                      
 end
 endgenerate 
 //////////////////////////////////////////////////////////////////////
 // BOT LASERS  
- 
-
-
 reg[7:0] test_sig = 0;
 
 generate 
@@ -235,7 +253,6 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
         bot_laser_move_lim_r[gii]       <= 0;
     end 
     else begin 
-        //playerLaser_impact_r[gii] <= (laserImpact_i && playerLaser_active_w[gii]) ? TRUE : FALSE; // laser and bot overlap during display
         case(bot_laser_st_r[gii])
             LASER_IDLE : begin
                 bot_laser_seq_timer_r[gii] <= 0;
@@ -325,8 +342,7 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
                 bot_laser_st_r[gii]                             <= LASER_IDLE;   
                 bot_active_lasers_r[gii]                        <= FALSE;  
                 bot_laser_move_lim_r[gii]                       <= 0; 
-            end 
-            
+            end           
             LASER_SETUP_0 : begin 
                 // calculate dx, dy, direction
                 bot_laser_st_r[gii]                             <= LASER_SETUP_1;  
@@ -346,11 +362,7 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
                 bot_active_lasers_r[gii]                        <= FALSE;
                 
             end 
-        endcase 
-        
-              
-    
-        
+        endcase       
     end 
 end
 
@@ -519,10 +531,6 @@ always @ (posedge clk_i) begin : BOT_ENABLE
         bot_latch_x_r   <= bot_x_i;
         bot_latch_y_r   <= bot_y_i;
         
-        //if (bot_fire_w) begin 
-
-        //    bot_laser_index_next_r <= bot_laser_index_next_r + 1;
-        //end 
         if (bot_fire_w) begin 
             if (~bot_active_lasers_r[0]) begin
                 bot_laser_en_r [0] <= TRUE;   
@@ -730,7 +738,5 @@ assign botLaser_active_o    = (botLaser_color != GRN) ? |botLaser_active_w : FAL
 assign playerLaser_active_o = (playerLaser_color != GRN) ? |playerLaser_active_w : FALSE;  	
 assign color_o 		= |playerLaser_active_w ? playerLaser_color : 
                       |botLaser_active_w ? botLaser_color : GRN;
-
-
 assign test_o = bot_active_lasers_r[7:0];	
 endmodule
