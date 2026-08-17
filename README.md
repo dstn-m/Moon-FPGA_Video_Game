@@ -3,7 +3,7 @@
     
 
 # Introduction
-In this project, I designed and implemented an old-school sidescroller-style video game in Verilog called MOON. In one of my elective courses during my electrical engineering studies, we recreated simple Wario-ware style video games in VHDL, and that was what initially inspired me to start this project. I wanted to do something a bit more complex and refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. The premise of the game is simple – you are stranded on a hostile moon and must fight through the hordes of Moonbots to reach your escape pod. There are three levels with varying numbers of bots, each with a boss bot at the end. 
+In this project, I designed and implemented an old-school sidescroller-style video game in Verilog called MOON, complete with sprites and map tiles drawn in MS Paint. In one of my elective courses during my electrical engineering studies, we recreated simple Wario-ware style video games in VHDL, and that was what initially inspired me to start this project. I wanted to do something a bit more complex and refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. The premise of the game is simple – you are stranded on a hostile moon and must fight through the hordes of Moonbots to reach your escape pod. There are three levels with varying numbers of bots, each with a boss bot at the end. 
 
 Sounds simple, right? 
 
