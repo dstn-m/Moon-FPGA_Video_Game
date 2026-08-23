@@ -15,7 +15,9 @@ The game itself is fairly simple. The premise, as shown during the splash screen
 
 The player sprite is a somewhat Master Chief-inspired character in dark red armor, armed with unlimited ammunition and an ability to jump much higher than you or I. 
 The player has five ‘lives’ per level, represented by small 'moon' orbs at the upper right of the screen.
+
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/lifeOrbs.png "lifeOrbs")
+
 Each time the player is shot by an enemy projectile, the life counter depletes by one. The player dies if the life orbs are fully depleted, or if they fall off a platform to the bottom of the screen. Each time the player dies during gameplay, the option is given to either retry the level or restart the game. 
 
 ## Moonbots
