@@ -24,7 +24,7 @@ Each time the player is shot by an enemy projectile, the life counter depletes b
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/moonbot_sprite.png "moonbot_sprite")
 
 
-The Moonbots are scattered throughout each level and can be defeated with a single shot. When the player is within a bot's targetting range, it will begin flashing to indicate that it is in attack mode and fire its 'lasers' at regular intervals. Whereas the player's weapon shoots strictly horizontally, the bots' projectiles are fired toward the player's position using a rough implementation of Bresenham's line drawing algorithm to calculate the path. Each level also has a ‘boss’ Moonbot at the end, which can only be killed by three headshots. 
+The Moonbots are scattered throughout each level and can be defeated with a single shot. When the player is within a bot's targetting range, it will begin flashing to indicate that it is in attack mode and fire its 'lasers' at regular intervals. While the player's weapon shoots strictly horizontally, the bots' projectiles are fired toward the player's position using a rough implementation of Bresenham's line drawing algorithm to calculate the path. Each level also has a ‘boss’ Moonbot at the end, which can only be killed by three headshots. 
 
 In Hard Mode, the Moonbots have a wider target range (they'll start shooting at you sooner) and the timer used to control their rate of fire is reduced by half, so they fire roughly twice as quickly. 
 
@@ -56,15 +56,14 @@ The most basic way to play the game is using the five on-board buttons of the Ba
 * BTND = Reset
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls.png "BasysControls")
-
-[^1]
+Source[^1]
 
 ### External Buttons 
 During development, the small on-board buttons of the Basys-3 began to feel uncomfortable on the fingers, so I added the option to use external buttons. The Basys-3 has four banks of 'PMOD' connectors that can be used to connect peripherals to the board. I put together a small breadboard controller to use during testing with some larger buttons. The button inputs to the top module are set up to be active low. My breadboard controller had pull-up resistors, but I've since set up the .xdc file is to use the Basys-3's onboard pull-up resistors on the pins. Note - there is no pin set on the PMOD connector for an external reset button. 
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/ButtonControls.png "ButtonControls")
 
-PMOD diagram from the Basys-3 Reference Manual[2^]
+PMOD diagram from the Basys-3 Reference Manual[^2]
 
 ### Game Controller
 The next couple sections may sounds like an Adafruit ad, sorry. 
@@ -73,7 +72,9 @@ As I was wrapping up development, I wanted to be able to transport the game with
 
 All this work was not in vain; it was a good learning experience, and the UART controller came in handy. I pivoted back to the game controller and ordered an [Adafruit Feather RP2040](https://www.adafruit.com/product/5723 "Adafruit Feather RP2040 with USB Type A Host") so that I could use Adafruit's pre-built libraries for the controller. I use one of the Feather's UART pins to transmit a single byte containing the status of all the controller's buttons to the Basys-3's JB4 pin.
 
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/GameController.png "Controller Hookup")
+
 
 # Sources
-[1^]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
-[2^]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj
+[^1]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
+[^2]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj
