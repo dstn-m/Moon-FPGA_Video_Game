@@ -3,7 +3,7 @@
     
 ---
 # Introduction
-In this project, I designed and implemented an original old-school sidescroller-style video game in Verilog called MOON, complete with sprites and map tiles drawn in MS Paint. I was initially inspired to begin this project by one of my elective courses during my electrical engineering studies in which we recreated a simple Wario-ware style video game in VHDL. I wanted to do something a bit more complex and refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. I started developing MOON in 2023 and have worked at it in irregular intervals in my spare time between other projects. It’s evolved quite a bit during development from my initial, somewhat nebulous idea of what I wanted to create, and the end results is, if I may say so, a pretty fun little game. 
+In this project, I designed and implemented an original old-school sidescroller-style video game in Verilog called MOON, complete with sprites and map tiles drawn in MS Paint. I was initially inspired to begin this project an experience in one of my elective courses, in which we recreated a simple Wario-ware video game in VHDL. While doing some background research for that project, I came across [Yoshi's Nightmare](https://github.com/jconenna/Yoshis-Nightmare) and [FlaPGA Mario](https://github.com/howardlau1999/flapga-mario), which gave me a lot of good ideas. I wanted to do something a bit more complex and also refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. I started developing MOON in 2023 and have worked at it in irregular intervals in my spare time between other projects. It’s evolved quite a bit during development from my initial, somewhat nebulous idea of what I wanted to create, and the end result is, if I may say so, a pretty fun little game. 
 
 ---
 # Overview and Gameplay
@@ -14,7 +14,7 @@ The game itself is fairly simple. The premise, as shown during the splash screen
 
 
 The player sprite is a somewhat Master Chief-inspired character in dark red armor, armed with unlimited ammunition and an ability to jump much higher than you or I. 
-The player has five ‘lives’ per level, represented by small 'moon' orbs at the upper right of the screen.
+The player has five ‘lives’ per level, represented by small 'moon' orbs at the upper right of the screen. 
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/lifeOrbs.png "lifeOrbs")
 
@@ -24,7 +24,7 @@ Each time the player is shot by an enemy projectile, the life counter depletes b
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/moonbot_sprite.png "moonbot_sprite")
 
 
-The Moonbots are scattered throughout each level and can be defeated with a single shot. When the player is within a bot's targetting range, it will begin flashing to indicate that it is in attack mode and fire its 'lasers' at regular intervals. While the player's weapon shoots strictly horizontally, the bots' projectiles are fired toward the player's position using a rough implementation of Bresenham's line drawing algorithm to calculate the path. Each level also has a ‘boss’ Moonbot at the end, which can only be killed by three headshots. 
+The Moonbots are scattered throughout each level and can be defeated with a single shot. When the player is within a bot's targeting range, the bot will begin flashing to indicate that it is in 'attack mode' and fire its 'lasers' at regular intervals. While the player's weapon shoots strictly horizontally, the bots' projectiles are fired toward the player's position using a rough implementation of Bresenham's line drawing algorithm (adapted from Project F's "Lines and Triangles" post[^1]) to calculate the path. Each level also has a ‘boss’ Moonbot at the end, which can only be killed by three headshots. 
 
 In Hard Mode, the Moonbots have a wider target range (they'll start shooting at you sooner) and the timer used to control their rate of fire is reduced by half, so they fire roughly twice as quickly. 
 
@@ -56,25 +56,51 @@ The most basic way to play the game is using the five on-board buttons of the Ba
 * BTND = Reset
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls.png "BasysControls")
-Source[^1]
+Source[^2]
 
 ### External Buttons 
 During development, the small on-board buttons of the Basys-3 began to feel uncomfortable on the fingers, so I added the option to use external buttons. The Basys-3 has four banks of 'PMOD' connectors that can be used to connect peripherals to the board. I put together a small breadboard controller to use during testing with some larger buttons. The button inputs to the top module are set up to be active low. My breadboard controller had pull-up resistors, but I've since set up the .xdc file is to use the Basys-3's onboard pull-up resistors on the pins. Note - there is no pin set on the PMOD connector for an external reset button. 
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/ButtonControls.png "ButtonControls")
 
-PMOD diagram from the Basys-3 Reference Manual[^2]
+PMOD diagram from the Basys-3 Reference Manual[^3]
 
 ### Game Controller
 The next couple sections may sounds like an Adafruit ad, sorry. 
 
-As I was wrapping up development, I wanted to be able to transport the game without having a whole jumble of wires and a breadboard to worry about. I found [this](https://www.adafruit.com/product/6285 "USB Game Controller with SNES-like Layout") SNES-style controller on Adafruit. I neglected to thoroughly read the documentation and tried interfacing directly with the Basys-3's J2 USB-host connector, which did not work. I then learned that J2 is meant specifically for keyboards or mice, and interfaces with an on-board microcontroller to output PS/2 code to the FPGA. I thought a keyboard might be a good controller, so I developed a PS/2 module instead. I was able receive the proper keycodes, and I implemented a UART controller as well to send the keystrokes to a serial monitor. The trouble was that the microcontroller seemed to reset my keyboard anytime I stopped typing for more than a second, and I was not able to find a workaround. I dug around online and saw that other people have had this issue as well with newer keyboards - I guess they just don't always play nice with the Basys-3. I definitely didn't want the keyboard to cut out in the middle of gameplay, so I pursued other solutions.
-
-All this work was not in vain; it was a good learning experience, and the UART controller came in handy. I pivoted back to the game controller and ordered an [Adafruit Feather RP2040](https://www.adafruit.com/product/5723 "Adafruit Feather RP2040 with USB Type A Host") so that I could use Adafruit's pre-built libraries for the controller. I use one of the Feather's UART pins to transmit a single byte containing the status of all the controller's buttons to the Basys-3's JB4 pin.
+As I was wrapping up development, I wanted to be able to transport the game without having a whole jumble of wires and a breadboard to worry about. I found [this](https://www.adafruit.com/product/6285 "USB Game Controller with SNES-like Layout") SNES-style controller on Adafruit. I ended up ordering a controller and an [Adafruit Feather RP2040](https://www.adafruit.com/product/5723 "Adafruit Feather RP2040 with USB Type A Host") so that I could use Adafruit's pre-built USB libraries for the controller. The game controller, being an HID device, cannot be easily interfaced with the Basys-3 directly; the Basys's micro-USB port goes straight to an FTDI USB-UART bridge and the USB-A port goes to an on-board microcontroller that is programmed specifically to send PS/2 codes from a mouse or keyboard to the FPGA. I implemented a UART module on the Basys-3 and I use one of the Feather's UART pins to transmit a single byte containing the status of all the controller's buttons to the JB4 PMOD pin.
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/GameController.png "Controller Hookup")
 
+I've included the modified source [code](https://github.com/dstn-m/Moon_Game/tree/main/moon_gamepad) for the game controller in the repo on the off-chance that anyone wants to use a similar scheme for interfacing with the Basys-3. Adafruit provides [documentation](https://learn.adafruit.com/usb-game-controller-with-snes-like-layout/arduino) on how to configure the Arduino IDE for the Feather RP2040.
+
+## Monitor
+A monitor is obviously required to play the game. The Basys-3 has an onboard VGA jack, and the game is built around VGA timing (see the Basys-3 manual for more detail on how VGA works - pg. 11 [^3]). Luckily I have an old VGA monitor, which are likely becoming less common these days. Other FPGA development boards, such as the [Boolean Board](https://www.amd.com/en/corporate/university-program/aup-boards/realdigital-boolean-board.html) that we used in one of my elective courses, have onboard HDMI ports. I expect that Moon can be modified to work on one of these by inserting a VGA-to-HDMI IP core into the top level of the design. If, however, you have a development board with a VGA port but no monitor, an inexpensive VGA-to-HDMI converter will do (make sure it supports 640x480 resolution). I purchased [this](https://www.adafruit.com/product/3535) (yes, yet another Adafruit product) to make the game more portable without dragging my monitor around. The only modification I had to make to the game was to initialize the VGA code in a blanking region instead of the display region, otherwise the display area was not well-centered in the screen using this device. The VGA-to-HDMI converter has a USB mini-B connector for power, so I ended up getting [this](https://www.adafruit.com/product/2998) mini hub to power both the Feather RP2040 and the converter from the Basy-3's J2 USB port. The converter also has the bonus of a 3.5mm audio input jack which will inject audio into the HDMI output and play it on the TV. Which brings me to the next topic...
+
+## Audio
+I had not initially planned on adding audio to the game, but decided when coming back to the project after a long hiatus that it would be a fun feature to add. I wanted to be able to play actual audio, not just basic square wave frequencies. I experimented in Octave first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in Tuxguitar with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin. 
+
+If the Adafruit VGA-to-HDMI converter is not an option, the audio can also be played (albeit quietly) with a piezo buzzer, or you can devise some other solution. I had success wiring up a TRS and playing the audio through a powered bluetooth speaker with TRS input, for example. 
+
+## My Final Hardware Configuration
+I've stuck everything onto an acrylic sheet for ease of transport:
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/SystemHardware.png "Hardware")
+
+Here is a basic connection diagram:
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls-SystemHookup.png "Connection Diagram")
+
+---
+# Play the Game
+If you want to play the game as-is, you can simply download the .bit or .bin files from the repo and load them onto your Basys-3 using Vivado or Digilent Adept. I have my Vivado project set up to load the FPGA's flash memory with the .bin file and program it through the QSPI interface so that I don't need to reload the game from my PC every time I turn the FPGA on. You can also, of course, download all the files, build your own project in Vivado, and make changes to the game. I'll provide details later on in this write-up on how to build your own maps, which is the easiest modification to make. 
+
+That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. The next sections take a more in-depth look at the Verilog modules and how the game actually works.   
+
+---
+---
+#
+
 
 # Sources
-[^1]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
-[^2]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj
+[^1]: https://projectf.io/posts/lines-and-triangles/
+[^2]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
+[^3]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj
