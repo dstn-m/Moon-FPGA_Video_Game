@@ -1,5 +1,8 @@
 # MOON – an FPGA side-scroller video game
-![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/blood_moon.png "blood_moon")
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/blood_moon.png "blood_moon")  
+
+## Table of Contents
+[Introduction](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Introduction)
     
 ---
 # Introduction
@@ -66,7 +69,7 @@ During development, the small on-board buttons of the Basys-3 began to feel unco
 PMOD diagram from the Basys-3 Reference Manual[^3]
 
 ### Game Controller
-The next couple sections may sounds like an Adafruit ad, sorry. 
+The next couple sections may sound like an Adafruit ad, sorry. 
 
 As I was wrapping up development, I wanted to be able to transport the game without having a whole jumble of wires and a breadboard to worry about. I found [this](https://www.adafruit.com/product/6285 "USB Game Controller with SNES-like Layout") SNES-style controller on Adafruit. I ended up ordering a controller and an [Adafruit Feather RP2040](https://www.adafruit.com/product/5723 "Adafruit Feather RP2040 with USB Type A Host") so that I could use Adafruit's pre-built USB libraries for the controller. The game controller, being an HID device, cannot be easily interfaced with the Basys-3 directly; the Basys's micro-USB port goes straight to an FTDI USB-UART bridge and the USB-A port goes to an on-board microcontroller that is programmed specifically to send PS/2 codes from a mouse or keyboard to the FPGA. I implemented a UART module on the Basys-3 and I use one of the Feather's UART pins to transmit a single byte containing the status of all the controller's buttons to the JB4 PMOD pin.
 
@@ -75,18 +78,20 @@ As I was wrapping up development, I wanted to be able to transport the game with
 I've included the modified source [code](https://github.com/dstn-m/Moon_Game/tree/main/moon_gamepad) for the game controller in the repo on the off-chance that anyone wants to use a similar scheme for interfacing with the Basys-3. Adafruit provides [documentation](https://learn.adafruit.com/usb-game-controller-with-snes-like-layout/arduino) on how to configure the Arduino IDE for the Feather RP2040.
 
 ## Monitor
-A monitor is obviously required to play the game. The Basys-3 has an onboard VGA jack, and the game is built around VGA timing (see the Basys-3 manual for more detail on how VGA works - pg. 11 [^3]). Luckily I have an old VGA monitor, which are likely becoming less common these days. Other FPGA development boards, such as the [Boolean Board](https://www.amd.com/en/corporate/university-program/aup-boards/realdigital-boolean-board.html) that we used in one of my elective courses, have onboard HDMI ports. I expect that Moon can be modified to work on one of these by inserting a VGA-to-HDMI IP core into the top level of the design. If, however, you have a development board with a VGA port but no monitor, an inexpensive VGA-to-HDMI converter will do (make sure it supports 640x480 resolution). I purchased [this](https://www.adafruit.com/product/3535) (yes, yet another Adafruit product) to make the game more portable without dragging my monitor around. The only modification I had to make to the game was to initialize the VGA code in a blanking region instead of the display region, otherwise the display area was not well-centered in the screen using this device. The VGA-to-HDMI converter has a USB mini-B connector for power, so I ended up getting [this](https://www.adafruit.com/product/2998) mini hub to power both the Feather RP2040 and the converter from the Basy-3's J2 USB port. The converter also has the bonus of a 3.5mm audio input jack which will inject audio into the HDMI output and play it on the TV. Which brings me to the next topic...
+A monitor is obviously required to play the game. The Basys-3 has an onboard VGA jack, and the game is built around VGA timing (see the Basys-3 manual for more detail on how VGA works - pg. 11 [^3]). Luckily I have an old VGA monitor, which is likely becoming less common these days.  
+Other FPGA development boards, such as the [Boolean Board](https://www.amd.com/en/corporate/university-program/aup-boards/realdigital-boolean-board.html) that we used in one of my elective courses, have onboard HDMI ports. I expect that Moon can be modified to work on one of these by inserting a VGA-to-HDMI IP core into the top level of the design.  
+If, however, you have a development board with a VGA port but no monitor, an inexpensive VGA-to-HDMI converter will do (make sure it supports 640x480 resolution). I purchased [this](https://www.adafruit.com/product/3535) (yes, yet another Adafruit product) to make the game more portable without dragging my monitor around. The only modification I had to make to the game was to initialize the VGA code in a blanking region instead of the display region, otherwise the display area was not well-centered in the screen using this device. The VGA-to-HDMI converter has a USB mini-B connector for power, so I ended up getting [this](https://www.adafruit.com/product/2998) mini USB hub to power both the Feather RP2040 and the converter from the Basy-3's J2 USB port. The converter also has the bonus of a 3.5mm audio input jack which will inject audio into the HDMI output and play it on the TV. Which brings me to the next topic...
 
 ## Audio
-I had not initially planned on adding audio to the game, but decided when coming back to the project after a long hiatus that it would be a fun feature to add. I wanted to be able to play actual audio, not just basic square wave frequencies. I experimented in Octave first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in Tuxguitar with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin. 
-
+I had not initially planned on adding audio to the game, but decided when coming back to the project after a long hiatus that it would be a fun feature to add. I wanted to be able to play actual audio, not just basic square wave frequencies.  
+I experimented in Octave first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in Tuxguitar with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin.  
 If the Adafruit VGA-to-HDMI converter is not an option, the audio can also be played (albeit quietly) with a piezo buzzer, or you can devise some other solution. I had success wiring up a TRS and playing the audio through a powered bluetooth speaker with TRS input, for example. 
 
 ## My Final Hardware Configuration
-I've stuck everything onto an acrylic sheet for ease of transport:
+I've stuck everything onto an acrylic sheet for ease of transport:  
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/SystemHardware.png "Hardware")
 
-Here is a basic connection diagram:
+Here is a basic connection diagram:  
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls-SystemHookup.png "Connection Diagram")
 
 ---
