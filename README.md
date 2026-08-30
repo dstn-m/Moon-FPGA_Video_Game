@@ -89,12 +89,16 @@ I've included the modified source [code](https://github.com/dstn-m/Moon_Game/tre
 
 ## Monitor
 A monitor is obviously required to play the game. The Basys-3 has an onboard VGA jack, and the game is built around VGA timing (see the Basys-3 manual for more detail on how VGA works - pg. 11 [^3]). Luckily I have an old VGA monitor, which is likely becoming less common these days.  
+
 Other FPGA development boards, such as the [Boolean Board](https://www.amd.com/en/corporate/university-program/aup-boards/realdigital-boolean-board.html) that we used in one of my elective courses, have onboard HDMI ports. I expect that Moon can be modified to work on one of these by inserting a VGA-to-HDMI IP core into the top level of the design.  
+
 If, however, you have a development board with a VGA port but no monitor, an inexpensive VGA-to-HDMI converter will do (make sure it supports 640x480 resolution). I purchased [this](https://www.adafruit.com/product/3535) (yes, yet another Adafruit product) to make the game more portable without dragging my monitor around. The only modification I had to make to the game was to initialize the VGA code in a blanking region instead of the display region, otherwise the display area was not well-centered in the screen using this device. The VGA-to-HDMI converter has a USB mini-B connector for power, so I ended up getting [this](https://www.adafruit.com/product/2998) mini USB hub to power both the Feather RP2040 and the converter from the Basy-3's J2 USB port. The converter also has the bonus of a 3.5mm audio input jack which will inject audio into the HDMI output and play it on the TV. Which brings me to the next topic...
 
 ## Audio
 I had not initially planned on adding audio to the game, but decided when coming back to the project after a long hiatus that it would be a fun feature to add. I wanted to be able to play actual audio, not just basic square wave frequencies.  
+
 I experimented in Octave first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in Tuxguitar with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin.  
+
 If the Adafruit VGA-to-HDMI converter is not an option, the audio can also be played (albeit quietly) with a piezo buzzer, or you can devise some other solution. I had success wiring up a TRS and playing the audio through a powered bluetooth speaker with TRS input, for example. 
 
 ## My Final Hardware Configuration
@@ -109,6 +113,7 @@ Here is a basic connection diagram:
 If you want to play the game as-is, you can simply download the .bit or .bin files from the repo and load them onto your Basys-3 using Vivado or Digilent Adept. I have my Vivado project set up to load the FPGA's flash memory with the .bin file and program it through the QSPI interface so that I don't need to reload the game from my PC every time I turn the FPGA on. You can also, of course, download all the files, build your own project in Vivado, and make changes to the game. If you'd like to learn more about how the game works, I've included a .pdf in the repo that goes more in-depth on the design. I've also provided tools to build your own maps, which is the easiest customization to make. 
 
 That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. Thanks for reading!
+
 ---
 # Sources
 [^1]: https://projectf.io/posts/lines-and-triangles/
