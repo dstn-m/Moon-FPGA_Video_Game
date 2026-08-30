@@ -55,7 +55,7 @@ The most basic way to play the game is using the five on-board buttons of the Ba
 * BTNC = Fire
 * BTND = Reset
 
-![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls.png "BasysControls")
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls.png "BasysControls")  
 Source[^2]
 
 ### External Buttons 
