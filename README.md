@@ -13,7 +13,7 @@
    * [Audio](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Audio)  
    * [My Final Hardware Configuration](https://github.com/dstn-m/Moon_Game/blob/main/README.md#MyFinalHardwareConfiguration)  
 * [Play the Game](https://github.com/dstn-m/Moon_Game/blob/main/README.md#PlaytheGame)  
-
+* References
 ---
 # Introduction
 In this project, I designed and implemented an original old-school sidescroller-style video game in Verilog called MOON, complete with sprites and map tiles drawn in MS Paint. I was initially inspired to begin this project an experience in one of my elective courses, in which we recreated a simple Wario-ware video game in VHDL. While doing some background research for that project, I came across [Yoshi's Nightmare](https://github.com/jconenna/Yoshis-Nightmare) and [FlaPGA Mario](https://github.com/howardlau1999/flapga-mario), which gave me a lot of good ideas. I wanted to do something a bit more complex and also refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. I started developing MOON in 2023 and have worked at it in irregular intervals in my spare time between other projects. It’s evolved quite a bit during development from my initial, somewhat nebulous idea of what I wanted to create, and the end result is, if I may say so, a pretty fun little game. 
@@ -97,7 +97,7 @@ If, however, you have a development board with a VGA port but no monitor, an ine
 ## Audio
 I had not initially planned on adding audio to the game, but decided when coming back to the project after a long hiatus that it would be a fun feature to add. I wanted to be able to play actual audio, not just basic square wave frequencies.  
 
-I experimented in Octave first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in Tuxguitar with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin.  
+I experimented in [Octave](https://octave.org/) first (free MATLAB-eque program) with different sample rates and bit-depths. I was hoping to get away with a sample rate lower than 20 kHz to conserve memory, but with a PWM-based system the sample frequency overpowered any audio. I ended up creating a basic variable-duty-cycle PWM DAC running at a 20 kHz sample rate and a PWM clock speed of 5 MHz. I wrote a very short soundtrack (two seconds long) in [Tuxguitar](https://www.tuxguitar.app/) with some basic midi instruments which is on loop in the game, and two smaller audio files for the player's weapon and jump sounds. I used Octave to convert the audio .wav files into 8-bit binary which was then loaded into Verilog block RAM modules. I believe the two-second soundtrack file, which is about 40 kilobytes, takes up more block memory than just about everything else in the game. Any significant expansions of the game in the future may require reducing the size of the audio files. The bots also make sound when they fire their weapons - in the interest of space, I created a pseudo-random noise generator using a linear-feedback shift register. Audio is output from the JB10 PMOD pin.  
 
 If the Adafruit VGA-to-HDMI converter is not an option, the audio can also be played (albeit quietly) with a piezo buzzer, or you can devise some other solution. I had success wiring up a TRS and playing the audio through a powered bluetooth speaker with TRS input, for example. 
 
@@ -115,7 +115,8 @@ If you want to play the game as-is, you can simply download the .bit or .bin fil
 That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. Thanks for reading!
 
 ---
-# Sources
+# References
 [^1]: https://projectf.io/posts/lines-and-triangles/
 [^2]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
-[^3]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj
+[^3]: https://digilent.com/reference/_media/basys3:basys3_rm.pdf?srsltid=AfmBOorPsf6HOt3mz2jzg8-VNinR_mNnfypLPfIOl51h1_GMnk1WGchj 
+
