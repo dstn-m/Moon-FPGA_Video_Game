@@ -86,6 +86,9 @@ As I was wrapping up development, I wanted to be able to transport the game with
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/GameController.png "Controller Hookup")
 
+The button assignments for the controller are shown below:  
+![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/ControllerControls.png "Controller Layout")  
+
 I've included the modified source [code](https://github.com/dstn-m/Moon_Game/tree/main/moon_gamepad) for the game controller in the repo on the off-chance that anyone wants to use a similar scheme for interfacing with the Basys-3. Adafruit provides [documentation](https://learn.adafruit.com/usb-game-controller-with-snes-like-layout/arduino) on how to configure the Arduino IDE for the Feather RP2040.
 
 ## Monitor
