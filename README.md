@@ -1,20 +1,18 @@
 # MOON – an FPGA side-scroller video game
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/blood_moon.png "blood_moon")  
 ## Table of Contents
-[Introduction](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Introduction)  
-[Overview and Gameplay](https://github.com/dstn-m/Moon_Game/blob/main/README.md#OverviewandGameplay)    
-
-   [Player](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Player)    
-   [Moonbots](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Moonbots)  
-   [Controls](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Controls)  
-
-[Hardware](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Hardware)      
-   [FPGA](https://github.com/dstn-m/Moon_Game/blob/main/README.md#FPGA)     
-   [Control Configurations](https://github.com/dstn-m/Moon_Game/blob/main/README.md#ControlConfigurations)   
-   [Monitor](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Monitor)    
-   [Audio](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Audio)  
-   [My Final Hardware Configuration](https://github.com/dstn-m/Moon_Game/blob/main/README.md#MyFinalHardwareConfiguration)  
-[Play the Game](https://github.com/dstn-m/Moon_Game/blob/main/README.md#PlaytheGame)  
+* [Introduction](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Introduction)  
+*[Overview and Gameplay](https://github.com/dstn-m/Moon_Game/blob/main/README.md#OverviewandGameplay)    
+   * [Player](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Player)    
+   * [Moonbots](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Moonbots)  
+   * [Controls](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Controls)  
+*[Hardware](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Hardware)      
+   * [FPGA](https://github.com/dstn-m/Moon_Game/blob/main/README.md#FPGA)     
+   * [Control Configurations](https://github.com/dstn-m/Moon_Game/blob/main/README.md#ControlConfigurations)   
+   * [Monitor](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Monitor)    
+   * [Audio](https://github.com/dstn-m/Moon_Game/blob/main/README.md#Audio)  
+   * [My Final Hardware Configuration](https://github.com/dstn-m/Moon_Game/blob/main/README.md#MyFinalHardwareConfiguration)  
+* [Play the Game](https://github.com/dstn-m/Moon_Game/blob/main/README.md#PlaytheGame)  
 
 ---
 # Introduction
