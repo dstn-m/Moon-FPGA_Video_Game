@@ -69,7 +69,7 @@ The most basic way to play the game is using the five on-board buttons of the Ba
 * BTND = Reset
 
 ![alt text](https://github.com/dstn-m/Moon_Game/blob/main/images/BasysControls.png "BasysControls")  
-Source[^2]
+Basys-3 image from here [^2]
 
 ### External Buttons 
 During development, the small on-board buttons of the Basys-3 began to feel uncomfortable on the fingers, so I added the option to use external buttons. The Basys-3 has four banks of 'PMOD' connectors that can be used to connect peripherals to the board. I put together a small breadboard controller to use during testing with some larger buttons. The button inputs to the top module are set up to be active low. My breadboard controller had pull-up resistors, but I've since set up the .xdc file is to use the Basys-3's onboard pull-up resistors on the pins. Note - there is no pin set on the PMOD connector for an external reset button. 
@@ -106,15 +106,10 @@ Here is a basic connection diagram:
 
 ---
 # Play the Game
-If you want to play the game as-is, you can simply download the .bit or .bin files from the repo and load them onto your Basys-3 using Vivado or Digilent Adept. I have my Vivado project set up to load the FPGA's flash memory with the .bin file and program it through the QSPI interface so that I don't need to reload the game from my PC every time I turn the FPGA on. You can also, of course, download all the files, build your own project in Vivado, and make changes to the game. I'll provide details later on in this write-up on how to build your own maps, which is the easiest modification to make. 
+If you want to play the game as-is, you can simply download the .bit or .bin files from the repo and load them onto your Basys-3 using Vivado or Digilent Adept. I have my Vivado project set up to load the FPGA's flash memory with the .bin file and program it through the QSPI interface so that I don't need to reload the game from my PC every time I turn the FPGA on. You can also, of course, download all the files, build your own project in Vivado, and make changes to the game. If you'd like to learn more about how the game works, I've included a .pdf in the repo that goes more in-depth on the design. I've also provided tools to build your own maps, which is the easiest customization to make. 
 
-That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. The next sections take a more in-depth look at the Verilog modules and how the game actually works.   
-
+That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. Thanks for reading!
 ---
----
-#
-
-
 # Sources
 [^1]: https://projectf.io/posts/lines-and-triangles/
 [^2]: https://digilent.com/shop/basys-3-amd-artix-7-fpga-trainer-board-recommended-for-introductory-users/?srsltid=AfmBOooopcDwAH0IDJIaRAGq0ALivm3Vpzm85vPvwjVy1QBNcd1URQaB
