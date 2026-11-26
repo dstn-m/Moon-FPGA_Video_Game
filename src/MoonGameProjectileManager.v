@@ -367,8 +367,8 @@ always @ (posedge clk_i) begin : BOT_LASER_FSM_
 end
 
 always @(*) begin
-    bot_laser_movx_r[gii] = (2*bot_laser_err_r[gii] >=  bot_laser_dy_r[gii]);
-    bot_laser_movy_r[gii] = (2*bot_laser_err_r[gii] <=  bot_laser_dx_r[gii]);
+    bot_laser_movx_r[gii] = (2*bot_laser_err_r[gii] >=  bot_laser_dy_r[gii]);   // move in x direction 
+    bot_laser_movy_r[gii] = (2*bot_laser_err_r[gii] <=  bot_laser_dx_r[gii]);   // move in y direction 
 end     
  
 assign bot_laser_offset_w[gii] = (bot_laser_seq_timer_r[gii] < 15) ? 8 : 0;

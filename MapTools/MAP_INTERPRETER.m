@@ -47,7 +47,6 @@ CO    = "00011000";
 %%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%
 
-
 % READ THE FILE
 [~,mapDataRead,addr,lim] =  xlsread('mapDataLEVEL2.xlsx');
 romFile = 'map_rom_LEVEL2.txt';

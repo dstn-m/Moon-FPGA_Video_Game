@@ -735,24 +735,24 @@ always @(posedge clk_i) begin
                                             
                     end                 
  
-                    else if(px_i == startMsgX+16*3 && py_i == lineStart_y_r[5]) begin
+                    else if(px_i == startMsgX+16*3 && py_i == lineStart_y_r[9]) begin
                         textStart_r     <= 1;    
                         textStartIndex_r<= 0;
                         msg_select_r    <= ESCAPE_SEL;  
                         x0              <= startMsgX+16*3;
-                        y0              <= lineStart_y_r[5]; 
+                        y0              <= lineStart_y_r[9]; 
                         textScale_r     <= 2; 
                         textColor       <= WHITE;
                         textEndIndex_r     <= 15;                       
                                             
                     end 
-                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[6]) begin 
+                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[10]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
                         msg_select_r    <= MOON_SEL;
                         x0              <= startMsgX+9*16 ;
-                        y0              <= lineStart_y_r[6]; 
-                        textScale_r     <= 2; 
+                        y0              <= lineStart_y_r[10]; 
+                        textScale_r     <= 4; 
                         textColor       <= RED;
                         textEndIndex_r  <= moonMsgLen;                        
                                             
