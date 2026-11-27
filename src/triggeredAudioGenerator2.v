@@ -31,7 +31,7 @@ reg [ADDR_BITS-1:0] rom_addr_r = MAX_ADDR;
 wire [ADDR_BITS-1:0] rom_addr_w;
   
 //- Soundtrack ROM -//
-// input :  pwm clock, rst
+// input :  clock, address
 // outputs: pwm value 
 JumpAudio_rom #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(ADDR_BITS)) GFAR
              (.clk_i(clk_i), .rom_addr_i(rom_addr_w), .audioByte_o(pwmVal_o));     

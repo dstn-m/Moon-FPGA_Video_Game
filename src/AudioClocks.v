@@ -20,7 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module AudioClocks #(parameter SAMPLERATE = 4000, PWMCLKRATE = 400000) 
+module AudioClocks #(parameter SAMPLERATE = 20000, PWMCLKRATE = 5000000) 
     (
     input clk_i, rst_i,
     output reg pwmClock_o, sampleClock_o
@@ -39,12 +39,12 @@ begin
         pwmClock_o <= 1;
     end
     else begin
-        if (pwmClockCount == PWMCLKCNT) begin
-            pwmClock_o <= ~pwmClock_o;
-            pwmClockCount <= 0;
+        if (pwmClockCount < PWMCLKCNT) begin
+            pwmClockCount <= pwmClockCount + 1; 
         end
         else begin 
-            pwmClockCount <= pwmClockCount + 1;        
+            pwmClock_o <= ~pwmClock_o;
+            pwmClockCount <= 0;    
         end
     end    
 end 
@@ -57,12 +57,12 @@ begin
         sampleClock_o <= 1;
     end
     else begin
-        if (sampleClockCount == SAMPLECLKCOUNT) begin
-            sampleClock_o <= ~sampleClock_o;
-            sampleClockCount <= 0;
+        if (sampleClockCount < SAMPLECLKCOUNT) begin
+            sampleClockCount <= sampleClockCount + 1;         
         end
         else begin
-            sampleClockCount <= sampleClockCount + 1;  
+            sampleClock_o <= ~sampleClock_o;
+            sampleClockCount <= 0; 
         end      
     end    
 end 

@@ -23,12 +23,11 @@
 module AudioPWM_Top(
     input clk100MHz_i, rst_i, trigger_i, jump_i,
     input screenRefresh_i, bot_fire_i,
-    output audioPWM_o, audioPWM_n_o
+    output audioPWM_o
     );
 
 // local parameters 
 localparam SAMPLERATE       = 20000;
-localparam SAMPLEBITS       = 14;
 localparam AUDIOBITMAX      = 250;
 localparam PWMCLKRATE       = SAMPLERATE*AUDIOBITMAX; 
 localparam AUDIO_BITS       = 8;
@@ -40,9 +39,6 @@ localparam GUN_MAX_ADDR     = 4179;
 
 localparam JUMP_ADDR_BITS    = 13;
 localparam JUMP_MAX_ADDR     = 4179;
-
-localparam VPWR_PWM_F       = 500;
-localparam VPWR_COUNTMAX    = 100000000/VPWR_PWM_F/2;
 
 localparam BOT_FREQ_BITS   = 18;
 // clocks
@@ -70,10 +66,10 @@ reg bot_fire_r = 0, bot_fire_prev_r = 0,
     bot_fire_latch_r = 0;
 reg [BOT_FREQ_BITS : 1] bot_audio_timer_r = 1;   
 wire bot_audio_feedback_w;
-
+wire smp_en_w;
 //- Audio Clocks -//
 // input :  100MHz clock, rst
-// outputs: 4kHz sample clock, pwm clock 
+// outputs: sample clock, pwm clock 
 AudioClocks #(.SAMPLERATE(SAMPLERATE), .PWMCLKRATE(PWMCLKRATE)) AC1
              (.clk_i(clk100MHz_i), .rst_i(rst_i), .pwmClock_o(pwmClock_w), .sampleClock_o(sampleClock_w)); 
 
@@ -81,18 +77,19 @@ AudioClocks #(.SAMPLERATE(SAMPLERATE), .PWMCLKRATE(PWMCLKRATE)) AC1
 // input :  pwm clock, sample clock, rst
 // outputs: pwm cycles
 SoundtrackAudioGenerator #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(ST_ADDR_BITS), .MAX_ADDR(MAX_ST_ADDR)) SAG
-                          (.clk_i(clk100MHz_i), .sampleClock_i(sampleClock_w), .rst_i(rst_i), .pwmVal_o(soundtrack_w));      
+                          (.clk_i(clk100MHz_i), .sampleClock_i(smp_en_w), .rst_i(rst_i), .pwmVal_o(soundtrack_w));      
 
 triggeredAudioGenerator #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(GUN_ADDR_BITS), .MAX_ADDR(GUN_MAX_ADDR)) GUNFIRE
-                          (.clk_i(clk100MHz_i), .sampleClock_i(sampleClock_w), .rst_i(rst_i), .trigger_i(trigger_i), .pwmVal_o(gunfire_w), .active_o(gunfire_active_w)); 
+                          (.clk_i(clk100MHz_i), .sampleClock_i(smp_en_w), .rst_i(rst_i), .trigger_i(trigger_i), .pwmVal_o(gunfire_w), .active_o(gunfire_active_w)); 
                           
 triggeredAudioGenerator2 #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(JUMP_ADDR_BITS), .MAX_ADDR(JUMP_MAX_ADDR)) JUMP
-                          (.clk_i(clk100MHz_i), .sampleClock_i(sampleClock_w), .rst_i(rst_i), .trigger_i(jump_i), .pwmVal_o(jump_w), .active_o(jump_active_w));                                 
+                          (.clk_i(clk100MHz_i), .sampleClock_i(smp_en_w), .rst_i(rst_i), .trigger_i(jump_i), .pwmVal_o(jump_w), .active_o(jump_active_w));                                 
 
 // load pwm duty cycle register   
 reg smp_clk_r, smp_clk_p_r, pwm_clk_r, pwm_clk_p_r;
-wire smp_en_w;
-  
+
+assign smp_en_w = smp_clk_r && ~smp_clk_p_r; 
+
 always @(posedge clk100MHz_i)
 begin
     if (rst_i) begin
@@ -113,9 +110,9 @@ always @(posedge clk100MHz_i)
 begin
     if (rst_i) begin
         pwmCount    <= 0;
-        audioPWM_r  <= 0;
-        pwm_clk_r   <= 0;
-        pwm_clk_p_r <= 0;                   
+        audioPWM_r  <= 1'b0;
+        pwm_clk_r   <= 1'b0;
+        pwm_clk_p_r <= 1'b0;                   
     end
     else begin
         pwm_clk_r   <= pwmClock_w;
@@ -124,10 +121,10 @@ begin
         if(pwm_clk_r && ~pwm_clk_p_r) begin  
         // pwm output
             if (pwmCount < pwmOn_r) begin
-                audioPWM_r <= 1;
+                audioPWM_r <= 1'b1;
             end
             else begin
-                audioPWM_r <= 0;
+                audioPWM_r <= 1'b0;
             end    
         // pwm counter
             if (pwmCount == AUDIOBITMAX-1) begin
@@ -187,16 +184,15 @@ always @(posedge clk100MHz_i) begin
     end 
 end 
 
-assign smp_en_w = smp_clk_r && ~smp_clk_p_r;
+
 
 assign rand_audio_w = (bot_fire_latch_r) ? rand_audio_r : 0;        // feed output to rand_audio_w when active
 assign gf_w = gunfire_active_w ? gunfire_w : 0;                     // feed output to gf_w when active
 assign j_w = jump_active_w ? jump_w : 0;                            // feed output to j_w when active
-assign pwmSum_w = (soundtrack_w + gf_w + j_w + rand_audio_w)>>1; // 2 ? right shift sum to avoid clipping audio
+assign pwmSum_w = (soundtrack_w + gf_w + j_w + rand_audio_w)>>2; // 2 ? right shift sum to avoid clipping audio
 assign pwmOn_w = pwmSum_w;  
 assign bot_audio_feedback_w = bot_audio_timer_r[BOT_FREQ_BITS] ~^ bot_audio_timer_r[11];    // bot audio feedback bit
 
 assign audioPWM_o   = audioPWM_r;   
-assign audioPWM_n_o = ~audioPWM_o;
 
 endmodule

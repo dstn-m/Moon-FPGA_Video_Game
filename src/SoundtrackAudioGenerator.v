@@ -30,7 +30,7 @@ reg [ADDR_BITS-1:0] rom_addr_r = 0;
 wire [ADDR_BITS-1:0] rom_addr_w;
   
 //- Soundtrack ROM -//
-// input :  pwm clock, rst
+// input :  clock, address
 // outputs: pwm value 
 Soundtrack_rom #(.AUDIO_BITS(AUDIO_BITS), .ADDR_BITS(ADDR_BITS)) STR
              (.clk_i(clk_i), .rom_addr_i(rom_addr_w), .audioByte_o(pwmVal_o));     
