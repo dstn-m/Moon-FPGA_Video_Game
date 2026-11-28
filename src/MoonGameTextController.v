@@ -746,11 +746,11 @@ always @(posedge clk_i) begin
                         textEndIndex_r     <= 15;                       
                                             
                     end 
-                    else if(px_i == startMsgX+9*16 && py_i == lineStart_y_r[10]) begin 
+                    else if(px_i == startMsgX+5*16 && py_i == lineStart_y_r[10]) begin 
                         textStart_r     <= 1;   
                         textStartIndex_r<= 0;   
                         msg_select_r    <= MOON_SEL;
-                        x0              <= startMsgX+9*16 ;
+                        x0              <= startMsgX+5*16 ;
                         y0              <= lineStart_y_r[10]; 
                         textScale_r     <= 4; 
                         textColor       <= RED;
