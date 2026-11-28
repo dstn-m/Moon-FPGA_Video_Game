@@ -19,7 +19,8 @@
 # Introduction
 In this project, I developed an original old-school sidescroller-style video game in Verilog called MOON, complete with sprites and map tiles drawn in MS Paint. I was initially inspired to begin this project by an experience in one of my elective courses, in which a partner and I recreated a simple Wario-ware video game in VHDL. While doing some background research for that project, I came across [Yoshi's Nightmare](https://github.com/jconenna/Yoshis-Nightmare) and [FlaPGA Mario](https://github.com/howardlau1999/flapga-mario), which gave me a lot of good ideas. I wanted to do something a bit more complex and also refamiliarize myself with Verilog, which I’d used in a previous class and a little bit during my co-op. I started developing MOON in 2023 and have worked at it in irregular intervals in my spare time between other projects. It’s evolved quite a bit during development from my initial, somewhat nebulous idea of what I wanted to create, and the end result is, if I may say so, a pretty fun little game. 
 
-Playthrough Videos:
+Playthrough Videos: 
+
 [MOON - Easy Mode](https://www.youtube.com/watch?v=-dPFk8cTcmc)
 
 [MOON - Hard Mode](https://www.youtube.com/watch?v=ibVner-STJE&t=81s)
