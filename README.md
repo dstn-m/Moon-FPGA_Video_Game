@@ -124,6 +124,10 @@ If you want to play the game as-is, you can simply download the .bit or .bin fil
 
 That just about covers all the basics for how to load and play the game using the hardware configuration of your choice. Thanks for reading!
 
+
+# Disclaimer
+All content in this repo is provided for educational and informational purposes only. Code examples are provided as-is, without warranty of any kind.
+
 ---
 # References
 [^1]: https://projectf.io/posts/lines-and-triangles/
