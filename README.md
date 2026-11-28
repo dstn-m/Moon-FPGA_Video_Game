@@ -23,7 +23,7 @@ Playthrough Videos:
 
 [MOON - Easy Mode](https://www.youtube.com/watch?v=-dPFk8cTcmc)
 
-[MOON - Hard Mode](https://www.youtube.com/watch?v=ibVner-STJE&t=81s)
+[MOON - Hard Mode](https://www.youtube.com/watch?v=ibVner-STJE)
 
 ---
 # Overview and Gameplay
