@@ -21,6 +21,7 @@ In this project, I developed an original old-school sidescroller-style video gam
 
 Playthrough Videos:
 [MOON - Easy Mode](https://www.youtube.com/watch?v=-dPFk8cTcmc)
+
 [MOON - Hard Mode](https://www.youtube.com/watch?v=ibVner-STJE&t=81s)
 
 ---
