@@ -51,18 +51,19 @@ In Hard Mode, the Moonbots have a wider target range (they'll start shooting at 
 ## Controls 
 
 The player has the following controls available during gameplay:
-* Forward Map scrolls from right to left
+* Forward - Map scrolls from right to left
 * Reverse - Map scrolls from left to right
 * Jump - Player jumps roughly 1.5 times their height
 * Fire - Player's weapon is fired
-* Reset - The is reset to the beginning splash screen 
+* Reset - The game is reset to the beginning splash screen 
+
 The controls are implemented such that if the jump button is held down, the player will jump again each time they land, or if the fire button is held down, the weapon will continue to fire projectiles. Several options for interfacing with the Basys-3 are built into the game, as detailed below.
 
 ---
 # Hardware
 
 ## FPGA
-The target board for this project was the Basys-3, a popular development board for FPGA projects. The .xdc constraints file included in the repo is specifically for this board and will need to be modified if a different board is targetted. The game was also designed with Basys-3's 100 MHz clock speed in mind. The game may require modification to work at slower speeds - the VGA clock speed of ~ 25 MHz would likely be the minimum viable clock speed. The game is designed to extrapolate and render the maps in real time from a small amount of data, so the ROMs need to be accessed and their data interperetted in real time before each pixel is drawn. This is discussed in greater detail in the included documentation.
+The target board for this project was the Basys-3, a popular development board for FPGA projects. The .xdc constraints file included in the repo is specifically for this board and will need to be modified if a different board is targeted. The game was also designed with Basys-3's 100 MHz clock speed in mind. The game may require modification to work at slower speeds - the VGA clock speed of ~ 25 MHz would likely be the minimum viable clock speed. The game is designed to extrapolate and render the maps in real time from a small amount of data, so the ROMs need to be accessed and their data interperetted in real time before each pixel is drawn. This is discussed in greater detail in the included documentation.
 
 ## Control Configurations
 The top module of the game logical ORs together three different input options to give flexibility in how the game is played. 
